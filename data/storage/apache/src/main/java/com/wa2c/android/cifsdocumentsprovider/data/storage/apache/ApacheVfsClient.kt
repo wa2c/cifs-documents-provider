@@ -257,7 +257,7 @@ abstract class ApacheVfsClient(
         return runHandling(request) {
             try {
                 getFileObject(request, existsRequired = true).use { file ->
-                    file.delete()
+                    file.deleteAll()
                 }
                 true
             } catch (e: Exception) {
