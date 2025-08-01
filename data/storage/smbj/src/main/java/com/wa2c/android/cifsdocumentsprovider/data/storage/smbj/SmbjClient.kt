@@ -1,5 +1,7 @@
 package com.wa2c.android.cifsdocumentsprovider.data.storage.smbj
 
+import android.os.Handler
+import android.os.Looper
 import android.os.ProxyFileDescriptorCallback
 import android.util.LruCache
 import com.hierynomus.msdtyp.AccessMask
@@ -7,6 +9,7 @@ import com.hierynomus.mserref.NtStatus
 import com.hierynomus.msfscc.FileAttributes
 import com.hierynomus.msfscc.fileinformation.FileAllInformation
 import com.hierynomus.mssmb2.SMB2CreateDisposition
+import com.hierynomus.mssmb2.SMB2Dialect
 import com.hierynomus.mssmb2.SMB2ShareAccess
 import com.hierynomus.mssmb2.SMBApiException
 import com.hierynomus.protocol.commons.EnumWithValue
@@ -28,6 +31,7 @@ import com.wa2c.android.cifsdocumentsprovider.common.utils.logE
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.utils.throwStorageCommonException
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
+import com.wa2c.android.cifsdocumentsprovider.common.values.BUFFER_SIZE
 import com.wa2c.android.cifsdocumentsprovider.common.values.OPEN_FILE_LIMIT_DEFAULT
 import com.wa2c.android.cifsdocumentsprovider.common.values.OPEN_FILE_LIMIT_MAX
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageClient
@@ -43,6 +47,8 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * SMBJ Client
@@ -50,6 +56,18 @@ import kotlinx.coroutines.withContext
 class SmbjClient(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): StorageClient {
+    
+    /** Active file count */
+    private val activeFileCount = AtomicInteger(0)
+
+    /** Active files by URI */
+    private val activeFiles = ConcurrentHashMap<String, Int>()
+
+    /** Handler for delayed operations */
+    private val handler = Handler(Looper.getMainLooper())
+
+    /** post delay in milliseconds to decrement active file count after a file is released */
+    private val delayDecrement = 250
 
     /** Session cache */
     private val sessionCache = object : LruCache<StorageConnection, Session>(OPEN_FILE_LIMIT_MAX) {
@@ -88,10 +106,33 @@ class SmbjClient(
      */
     private fun getSession(connection: StorageConnection.Cifs, forced: Boolean = false): Session {
         return if (!forced) { sessionCache[connection]?.takeIf { it.connection.isConnected } } else { null } ?: let {
-            val config = SmbConfig.builder()
+            val configBuilder = SmbConfig.builder()
                 .withDfsEnabled(connection.enableDfs)
                 .withEncryptData(connection.enableEncryption)
-                .build()
+
+            if (connection.enableEncryption) {
+                // encryption is a must with smb 3.x dialects
+                configBuilder.withDialects(
+                    SMB2Dialect.SMB_3_1_1,
+                    SMB2Dialect.SMB_3_0_2,
+                    SMB2Dialect.SMB_3_0
+                )
+            } else {
+                // Signing is required for SMB dialects 3.x. Connection testing
+                // will throw an error that signing can not be disabled for 3.x.
+                // So, we opt for SMB dialect 2.x *ONLY* if both encryption and signing
+                // are both disabled. This resulting in a big speed boost ranging from 25%
+                // to 50% or higher. Even 300%+ is possible if accompanied with Safe Data Transfer.
+                if (!connection.enableSmbjSecuritySignature) {
+                    configBuilder.withDialects(
+                        SMB2Dialect.SMB_2_1,
+                        SMB2Dialect.SMB_2_0_2
+                    )
+                }
+            }
+            configBuilder.withSigningEnabled(connection.enableSmbjSecuritySignature)
+
+            val config = configBuilder.build()
             val client = SMBClient(config)
             val port = connection.port?.toIntOrNull()
 
@@ -366,15 +407,56 @@ class SmbjClient(
         return runHandling(request) {
             val diskFile = useDiskShare(request) {
                 openDiskFile(it, request.sharePath, isRead = mode == AccessMode.R, existsRequired = true)
-            }.takeIf { !it.fileInformation.standardInformation.isDirectory } ?: throw StorageException.File.NotFound()
+            }.takeIf { !it.fileInformation.standardInformation.isDirectory }
+                ?: throw StorageException.File.NotFound()
+
+            val fileUri = request.uri
+
+            // Get current connection counts
+            val currentFileCount = activeFiles.getOrDefault(fileUri, 0) + 1
+            val currentGlobalCount = activeFileCount.incrementAndGet()
+
+            // Update file-specific count
+            activeFiles[fileUri] = currentFileCount
+
+            // Determine callback type:
+            // Use safe callback if:
+            // 1. Explicitly enabled in connection settings
+            // 2. Multiple files open globally
+            // Use Native I/O (non-safe proxy callback) only if there is one file opened globally
+            // but if the same file is opened more than once within delay period, then do not use
+            // safe callback
+            var useSafe = request.connection.safeTransfer || currentGlobalCount > 1
+            // some apps have bizarre file operation. They open a file, read some data, close it
+            // then open it again within milliseconds. We want to use buffered mode in case file
+            // is big and using safe callbacks then will be extremely slow (about 6 times slower).
+            if (currentFileCount > 1) useSafe = false
+
             val release: suspend () -> Unit = {
-                diskFile.closeSilently()
-                onFileRelease()
+                try {
+                    diskFile.closeSilently()
+                } finally {
+                    // Schedule cleanup after sequential window
+                    handler.postDelayed({
+                        // Decrement global count
+                        activeFileCount.decrementAndGet()
+
+                        // Decrement file-specific count
+                        activeFiles.computeIfPresent(fileUri) { _, count ->
+                            if (count > 1) count - 1 else null
+                        }
+                    }, delayDecrement.toLong())
+
+                    onFileRelease()
+                }
             }
 
-            if (request.connection.safeTransfer) {
+
+            if (useSafe) {
+                // use safe callback for multiple files
                 SmbjProxyFileCallbackSafe(diskFile, mode, release)
             } else {
+                // Use buffered for single file
                 SmbjProxyFileCallback(diskFile, mode, release)
             }
         }

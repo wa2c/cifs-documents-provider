@@ -127,6 +127,8 @@ internal object DomainMapper {
                     port = port,
                     enableDfs = enableDfs,
                     enableEncryption = enableEncryption,
+                    enableSmbjSecuritySignature = enableSmbjSecuritySignature,
+                    enableJcifsSecuritySignature = enableJcifsSecuritySignature,
                     folder = folder,
                     user = user,
                     password = password,
@@ -238,6 +240,8 @@ internal object DomainMapper {
                     domain = domain,
                     enableDfs = enableDfs,
                     enableEncryption = enableEncryption,
+                    enableSmbjSecuritySignature = enableSmbjSecuritySignature,
+                    enableJcifsSecuritySignature = enableJcifsSecuritySignature,
                 )
             }
             StorageType.APACHE_FTP,

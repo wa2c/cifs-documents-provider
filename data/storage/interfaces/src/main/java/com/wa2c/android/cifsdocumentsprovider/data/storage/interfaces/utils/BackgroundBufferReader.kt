@@ -23,251 +23,130 @@
  */
 package com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils
 
-import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
-import com.wa2c.android.cifsdocumentsprovider.common.utils.logE
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
+import com.wa2c.android.cifsdocumentsprovider.common.values.BUFFER_SIZE
+import kotlinx.coroutines.*
 import java.io.Closeable
-import java.util.concurrent.ArrayBlockingQueue
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.CoroutineContext
 import kotlin.math.min
 
 /**
- * BackgroundBufferReader
+ * Random-access safe SMB background buffer reader.
+ * Always returns correct sequential bytes for any offset/length.
  */
 class BackgroundBufferReader(
-    /** Whole data Size */
     private val streamSize: Long,
-    /** Buffer unit size */
     private val bufferSize: Int = DEFAULT_BUFFER_SIZE,
-    /** Buffer queue capacity  */
-    private val queueCapacity: Int = DEFAULT_CAPACITY,
-    /** Coroutine context */
-    override val coroutineContext: CoroutineContext = Dispatchers.IO + Job(),
-    /** Background reading */
-    private val readBackgroundAsync: CoroutineScope.(start: Long, array: ByteArray, off: Int, len: Int) -> Int
-): Closeable, CoroutineScope {
+    private val maxCacheBlocks: Int = DEFAULT_CACHE_BLOCKS,
+    override val coroutineContext: CoroutineContext = Dispatchers.IO + SupervisorJob(),
+    private val readBackgroundAsync: suspend (start: Long, array: ByteArray, off: Int, len: Int) -> Int
+) : Closeable, CoroutineScope {
 
-    /** Dummy queue item. */
-    private val dummyQueueItem = async { null }
-    /** Data buffer queue */
-    private val dataBufferQueue = ArrayBlockingQueue<Deferred<DataBuffer?>>(queueCapacity)
-    /** Current data buffer */
-    private var currentDataBuffer: DataBuffer? = null
+    /** LRU cache of blocks */
+    private val cache = object : LinkedHashMap<Long, DataBuffer>(maxCacheBlocks, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<Long, DataBuffer>?): Boolean {
+            return size > maxCacheBlocks
+        }
+    }
 
-    /** Reset readingCycleTask position */
-    private var resetCyclePosition:  Long = 0
-        @Synchronized get
-        @Synchronized set
+    /** Pending block fetches to avoid duplicate reads */
+    private val pendingFetches = ConcurrentHashMap<Long, Deferred<DataBuffer>>()
+
+    private val cacheLock = Any()
 
     /**
-     * Reading cycle task
+     * Read exact data into readData. Will suspend until all requested bytes are ready or EOF.
      */
-    private val readingCycleTask = launch(coroutineContext) {
-        logD("[CYCLE] Begin: streamSize=$streamSize, bufferSize=$bufferSize")
-        var startPosition = 0L
-        var currentCyclePosition = 0L
+    suspend fun readBuffer(readPosition: Long, readSize: Int, readData: ByteArray): Int {
+        if (readSize <= 0 || readData.isEmpty()) return 0
 
-        while (isActive) {
-            try {
-                // Check new position
-                resetCyclePosition.let {
-                    if (startPosition != it) {
-                        // Reset position
-                        logD("[CYCLE] Reset: startPosition=$startPosition, currentPosition=$currentCyclePosition")
-                        resetQueue()
-                        startPosition = it
-                        currentCyclePosition = it
-                    }
+        val maxSize = min(readSize, readData.size).let {
+            if (readPosition + it > streamSize) (streamSize - readPosition).toInt() else it
+        }
+        if (maxSize <= 0) return 0
+
+        var totalRead = 0
+        var currentPosition = readPosition
+
+        while (totalRead < maxSize) {
+            val blockStart = (currentPosition / bufferSize) * bufferSize
+            val blockOffset = (currentPosition - blockStart).toInt()
+
+            val block = getOrFetchBlock(blockStart)
+
+            val toCopy = min(block.length - blockOffset, maxSize - totalRead)
+            if (toCopy <= 0) break // EOF
+            block.data.copyInto(readData, totalRead, blockOffset, blockOffset + toCopy)
+
+            totalRead += toCopy
+            currentPosition += toCopy
+        }
+
+        // Optional: prefetch next block to reduce lag
+        prefetchAround(currentPosition)
+
+        return totalRead
+    }
+
+    /**
+     * Get a block, fetch if missing.
+     */
+    private suspend fun getOrFetchBlock(blockStart: Long): DataBuffer {
+        synchronized(cacheLock) {
+            cache[blockStart]?.let { return it }
+        }
+
+        val job = pendingFetches.computeIfAbsent(blockStart) {
+            async {
+                val size = min(bufferSize.toLong(), streamSize - blockStart).toInt()
+                val data = ByteArray(size)
+                var readBytes = readBackgroundAsync(blockStart, data, 0, size)
+                if (readBytes in 1 until size) {
+                    readBytes += readBackgroundAsync(blockStart + readBytes, data, readBytes, size - readBytes)
                 }
-
-                // Check size
-                val remainStreamSize = streamSize - currentCyclePosition
-                if (remainStreamSize <= 0) {
-                    logD("[CYCLE] Paused: startPosition=$startPosition, currentPosition=$currentCyclePosition")
-                    dataBufferQueue.put( dummyQueueItem )
-                    continue
-                }
-
-                // Read buffer
-                val readSize = (if (remainStreamSize > bufferSize) bufferSize else remainStreamSize).toInt()
-                logD("[CYCLE] Read: startPosition=$startPosition, currentPosition=$currentCyclePosition, readSize=$readSize")
-                val task = readAsync(currentCyclePosition, readSize)
-                currentCyclePosition += readSize
-                dataBufferQueue.put(task)
-            } catch (e: Exception) {
-                logE(e)
+                val block = DataBuffer(blockStart, readBytes, data)
+                synchronized(cacheLock) { cache[blockStart] = block }
+                pendingFetches.remove(blockStart)
+                block
             }
         }
 
-        logD("[CYCLE] End: startPosition=$startPosition, currentCyclePosition=$currentCyclePosition")
+        return job.await()
     }
 
     /**
-     * Read from Samba file.
-     * @param streamPosition Absolute data position.
-     * @param readSize Read data size.
+     * Prefetch next few blocks (async)
      */
-    private fun readAsync(streamPosition: Long, readSize: Int): Deferred<DataBuffer> {
-        return async (coroutineContext) {
-            val data = ByteArray(readSize)
-            val size = readBackgroundAsync(streamPosition, data, 0, readSize)
-            val remain = readSize - size
-
-            if (size > 0 && remain > 0) {
-                val subSize = readBackgroundAsync(streamPosition + size, data, size, remain)
-                DataBuffer(streamPosition, size + subSize, data)
-            } else {
-                DataBuffer(streamPosition, size, data)
+    private fun prefetchAround(position: Long, count: Int = 2) {
+        val startBlock = (position / bufferSize) * bufferSize
+        for (i in 0 until count) {
+            val blockStart = startBlock + i * bufferSize
+            if (blockStart >= streamSize) break
+            synchronized(cacheLock) {
+                if (cache.containsKey(blockStart)) continue
+            }
+            if (!pendingFetches.containsKey(blockStart)) {
+                launch { getOrFetchBlock(blockStart) }
             }
         }
     }
 
-
-    /**
-     * Read buffer.
-     * @param readPosition Absolute data position.
-     * @param readSize Required read data size.
-     * @param readData For saving reading data.
-     */
-    fun readBuffer(readPosition: Long, readSize: Int, readData: ByteArray): Int {
-        // logD("readPosition=$readPosition, readSize=$readSize")
-        if (readData.isEmpty()) return 0
-        val maxSize: Int = min(readSize, readData.size).let {
-            if (readPosition + it > streamSize) {
-                (streamSize - readPosition).toInt() // NOTE: readSize may be larger than the file size
-            } else {
-                it
-            }
-        }
-
-        var readOffset = 0
-        while (true) {
-            val streamPosition = readPosition + readOffset
-            val c = getNextDataBuffer() ?: let {
-                resetCycle(streamPosition)
-                getNextDataBuffer()
-            } ?: return 0
-
-            val bufferRemainSize = c.getRemainSize(streamPosition)
-            val bufferOffset = c.getPositionOffset(streamPosition)
-            if (bufferRemainSize < 0 || bufferOffset < 0) {
-                // Position reset (not contains)
-                logD("[READ] Reset: streamPosition=$streamPosition, bufferRemainSize=$bufferRemainSize, bufferOffset=$bufferOffset")
-                resetCycle(streamPosition)
-                continue
-            }
-            val readRemainSize = maxSize - readOffset
-            if (bufferRemainSize >= readRemainSize) {
-                // In current buffer
-                logD("[READ] Read: streamPosition=$streamPosition, bufferRemainSize=$bufferRemainSize, bufferOffset=$bufferOffset")
-                c.data.copyInto(readData, readOffset, bufferOffset, bufferOffset + readRemainSize)
-                return maxSize
-            } else {
-                logD("[READ] Read halfway: streamPosition=$streamPosition, bufferRemainSize=$bufferRemainSize, bufferOffset=$bufferOffset")
-                c.data.copyInto(readData, readOffset, bufferOffset, c.length)
-                currentDataBuffer = null
-                val size = c.length - bufferOffset
-                readOffset += size
-            }
-        }
-    }
-
-    /**
-     * Get next data buffer
-     */
-    private fun getNextDataBuffer(): DataBuffer? {
-        if (currentDataBuffer != null) {
-            return currentDataBuffer
-        } else {
-            for (i in 0..queueCapacity) {
-                dataBufferQueue.take()?.takeIf { it != dummyQueueItem }?.let {
-                    runBlocking { it.await() }?.let {
-                        logD("Next buffer: startPosition=${it.streamPosition}, length=${it.length} ")
-                        currentDataBuffer = it
-                        return it
-                    }
-                }
-            }
-        }
-        return null
-    }
-
-    /**
-     * Reset cycle position
-     */
-    private fun resetCycle(position: Long) {
-        resetCyclePosition = position
-        currentDataBuffer = null
-    }
-
-    /**
-     * Reset queue
-     */
-    private fun resetQueue() {
-        dataBufferQueue.forEach { it.cancel() }
-        dataBufferQueue.clear()
-    }
-
-    /**
-     * Reset
-     */
     override fun close() {
-        logD("close")
-        runBlocking(coroutineContext) {
-            readingCycleTask.cancel()
-            resetQueue()
-            currentDataBuffer = null
-        }
+        cancel()
+        synchronized(cacheLock) { cache.clear() }
+        pendingFetches.clear()
     }
 
-    /**
-     * Data buffer
-     */
-    class DataBuffer(
-        /** Data absolute start position */
+    data class DataBuffer(
         val streamPosition: Long,
-        /** Data length */
         val length: Int,
-        /** Data buffer */
-        val data: ByteArray,
-    ) {
-        /** Data absolute end position */
-        private val endStreamPosition = streamPosition + length
-
-        private fun isIn(p: Long): Boolean {
-            return p in streamPosition..endStreamPosition
-        }
-
-        /**
-         * Get offset with pointer and position. -1 if not in data.
-         * @param p Absolute position of stream
-         * @return Offset with start position and p
-         */
-        fun getPositionOffset(p: Long): Int {
-            return if (isIn(p)) (p - streamPosition).toInt()
-            else -1
-        }
-
-        /**
-         * Get remain size from pointer. -1 if not in data.
-         * @param p Absolute position of stream
-         * @return Offset with p and end position
-         */
-        fun getRemainSize(p: Long): Int {
-            return if (isIn(p)) (endStreamPosition - p).toInt()
-            else -1
-        }
-    }
+        val data: ByteArray
+    )
 
     companion object {
-        private const val DEFAULT_BUFFER_SIZE = 1024 * 1024
-        private const val DEFAULT_CAPACITY = 5
+        // 1MB / buffer
+        private const val DEFAULT_BUFFER_SIZE = BUFFER_SIZE
+        // 32 buffers x 1MB = 32MB total
+        private const val DEFAULT_CACHE_BLOCKS = 32
     }
 }

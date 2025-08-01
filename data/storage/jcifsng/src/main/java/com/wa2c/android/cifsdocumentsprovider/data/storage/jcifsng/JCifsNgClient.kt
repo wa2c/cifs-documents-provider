@@ -1,5 +1,7 @@
 package com.wa2c.android.cifsdocumentsprovider.data.storage.jcifsng
 
+import android.os.Handler
+import android.os.Looper
 import android.os.ProxyFileDescriptorCallback
 import android.util.LruCache
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
@@ -23,6 +25,7 @@ import jcifs.CIFSContext
 import jcifs.config.PropertyConfiguration
 import jcifs.context.BaseContext
 import jcifs.context.CIFSContextWrapper
+import jcifs.internal.SMBSigningDigest
 import jcifs.smb.NtStatus
 import jcifs.smb.NtlmPasswordAuthenticator
 import jcifs.smb.SmbAuthException
@@ -34,7 +37,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.util.Properties
-
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * JCIFS-ng Client
@@ -43,6 +47,18 @@ class JCifsNgClient(
     private val isSmb1: Boolean,
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): StorageClient {
+
+    /** Active file count */
+    private val activeFileCount = AtomicInteger(0)
+
+    /** Active files by URI */
+    private val activeFiles = ConcurrentHashMap<String, Int>()
+
+    /** Handler for delayed operations */
+    private val handler = Handler(Looper.getMainLooper())
+
+    /** post delay in milliseconds to decrement active file count after a file is released */
+    private val delayDecrement = 250
 
     /** Session cache */
     private val contextCache = object : LruCache<StorageConnection, CIFSContext>(OPEN_FILE_LIMIT_MAX) {
@@ -75,6 +91,7 @@ class JCifsNgClient(
                 setProperty("jcifs.smb.client.minVersion", "SMB202")
                 setProperty("jcifs.smb.client.maxVersion", "SMB311")
             }
+            setProperty("jcifs.smb.client.signingPreferred", connection.enableJcifsSecuritySignature.toString())
             setProperty("jcifs.smb.client.responseTimeout", READ_TIMEOUT.toString())
             setProperty("jcifs.smb.client.connTimeout", CONNECTION_TIMEOUT.toString())
             setProperty("jcifs.smb.client.attrExpirationPeriod", CACHE_TIMEOUT.toString())
@@ -288,12 +305,51 @@ class JCifsNgClient(
     ): ProxyFileDescriptorCallback {
         return runHandling(request) {
             val file = getSmbFile(request, existsRequired = true).takeIf { it.isFile } ?: throw StorageException.File.NotFound()
+
+            val fileUri = request.uri
+
+            // Get current connection counts
+            val currentFileCount = activeFiles.getOrDefault(fileUri, 0) + 1
+            val currentGlobalCount = activeFileCount.incrementAndGet()
+
+            // Update file-specific count
+            activeFiles[fileUri] = currentFileCount
+
+            // Determine callback type:
+            // Use safe callback if:
+            // 1. Explicitly enabled in connection settings
+            // 2. Multiple files open globally
+            // Use Native I/O (non-safe proxy callback) only if there is one file opened globally
+            // but if the same file is opened more than once within delay period, then do not use
+            // safe callback
+            var useSafe = request.connection.safeTransfer || currentGlobalCount > 1
+            // some apps have bizarre file operation. They open a file, read some data, close it
+            // then open it again within milliseconds. We want to use buffered mode in case file
+            // is big and using safe callbacks then will be extremely slow (about 6 times slower).
+            if (currentFileCount > 1) useSafe = false
+
             val release: suspend () -> Unit = {
-                try { file.close() } catch (e: Exception) { logE(e) }
-                onFileRelease()
+                try {
+                    file.close()
+                } catch (e: Exception) {
+                    logE(e)
+                } finally {
+                    // Schedule cleanup after sequential window
+                    handler.postDelayed({
+                        // Decrement global count
+                        activeFileCount.decrementAndGet()
+
+                        // Decrement file-specific count
+                        activeFiles.computeIfPresent(fileUri) { _, count ->
+                            if (count > 1) count - 1 else null
+                        }
+                    }, delayDecrement.toLong())
+
+                    onFileRelease()
+                }
             }
 
-            if (request.connection.safeTransfer) {
+            if (useSafe) {
                 JCifsNgProxyFileCallbackSafe(file, mode, release)
             } else {
                 JCifsNgProxyFileCallback(file, mode, release)

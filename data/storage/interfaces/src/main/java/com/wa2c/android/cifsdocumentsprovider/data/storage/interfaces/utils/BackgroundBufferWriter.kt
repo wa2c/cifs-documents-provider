@@ -25,89 +25,81 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils
 
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logE
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.isActive
-import kotlinx.coroutines.runBlocking
+import com.wa2c.android.cifsdocumentsprovider.common.values.BUFFER_SIZE
+import kotlinx.coroutines.*
 import java.io.Closeable
 import java.nio.ByteBuffer
 import java.util.concurrent.ArrayBlockingQueue
 import kotlin.coroutines.CoroutineContext
 
 /**
- * BackgroundBufferReader
+ * BackgroundBufferWriter - Optimized non-blocking writer
  */
 class BackgroundBufferWriter(
     /** Buffer unit size */
     private val bufferSize: Int = DEFAULT_BUFFER_SIZE,
-    /** Buffer queue capacity  */
+    /** Buffer queue capacity */
     private val queueCapacity: Int = DEFAULT_CAPACITY,
     /** Coroutine context */
     override val coroutineContext: CoroutineContext = Dispatchers.IO + Job(),
-    /** Background writing */
-    private val writeBackground: suspend CoroutineScope.(start: Long, array: ByteArray, off: Int, len: Int) -> Unit
-): CoroutineScope, Closeable {
-    /** Data buffer queue */
+    /** Background writing callback */
+    private val writeBackground: suspend CoroutineScope.(position: Long, array: ByteArray, off: Int, len: Int) -> Unit
+) : CoroutineScope, Closeable {
+
+    /** Queue for pending writes */
     private val dataBufferQueue = ArrayBlockingQueue<WriteDataBuffer>(queueCapacity)
-    /** Current data buffer */
+
+    /** Current write buffer */
     private var currentBuffer: WriteDataBuffer? = null
 
-    /**
-     * Writing cycle task
-     */
-    private val writingCycleTask = async(coroutineContext) {
-        logD("[CYCLE] Begin: bufferSize=$bufferSize")
+    /** Async background writer */
+    private val writingJob = launch(coroutineContext) {
+        logD("[WRITE-CYCLE] Begin: bufferSize=$bufferSize")
         while (isActive) {
             try {
                 val dataBuffer = dataBufferQueue.take()
-                if (dataBuffer.isEndOfData) {
-                    break
-                } else {
-                    logD("[CYCLE] Write: position=${dataBuffer.position}, length=${dataBuffer.length}")
+                if (dataBuffer.isEndOfData) break
+
+                // Only write if it has actual data
+                if (dataBuffer.length > 0) {
+                    logD("[WRITE-CYCLE] Writing: position=${dataBuffer.position}, length=${dataBuffer.length}")
                     writeBackground(dataBuffer.position, dataBuffer.data.array(), 0, dataBuffer.length)
                 }
             } catch (e: Exception) {
                 logE(e)
             }
         }
-        logD("[CYCLE] End")
+        logD("[WRITE-CYCLE] End")
     }
 
     /**
-     * Write buffer
-     * @param writePosition Absolute data position.
-     * @param writeSize Required read data size.
-     * @param writeData For saving reading data.
+     * Write buffer (non-blocking)
      */
     fun writeBuffer(writePosition: Long, writeSize: Int, writeData: ByteArray): Int {
-        // Check new position
-        currentBuffer?.let {
-            if (it.endPosition != writePosition) {
-                dataBufferQueue.put(it)
-                currentBuffer = null
-            }
-        }
+        var remaining = writeSize
+        var offset = 0
 
-        if (writeSize > bufferSize) {
-            // writeSize lager than bufferSize
-            currentBuffer?.let { dataBufferQueue.put(it) }
-            dataBufferQueue.put(WriteDataBuffer(writePosition, ByteBuffer.wrap(writeData)))
-            currentBuffer = null
-        } else {
-            currentBuffer?.let { buffer ->
-                if (buffer.data.remaining() >= writeSize) {
-                    buffer.data.put(writeData, 0, writeSize)
-                } else {
-                    dataBufferQueue.put(buffer)
-                    currentBuffer = null
-                }
+        while (remaining > 0) {
+            var buffer = currentBuffer
+
+            if (buffer == null || buffer.isFull || buffer.endPosition != writePosition + offset) {
+                // flush current buffer if exists
+                buffer?.let { enqueueBuffer(it) }
+
+                // create new buffer aligned at this position
+                buffer = WriteDataBuffer(writePosition + offset, ByteBuffer.allocate(bufferSize))
+                currentBuffer = buffer
             }
-            if (currentBuffer == null){
-                currentBuffer = WriteDataBuffer(writePosition, ByteBuffer.allocate(bufferSize)).also {
-                    it.data.put(writeData, 0, writeSize)
-                }
+
+            val toCopy = minOf(remaining, buffer.data.remaining())
+            buffer.data.put(writeData, offset, toCopy)
+
+            offset += toCopy
+            remaining -= toCopy
+
+            if (buffer.isFull) {
+                enqueueBuffer(buffer)
+                currentBuffer = null
             }
         }
 
@@ -115,41 +107,45 @@ class BackgroundBufferWriter(
     }
 
     /**
-     * Close
+     * Enqueue a buffer for background writing
+     */
+    private fun enqueueBuffer(buffer: WriteDataBuffer) {
+        buffer.data.flip() // prepare for reading
+        dataBufferQueue.put(buffer)
+    }
+
+    /**
+     * Close the writer and flush everything
      */
     override fun close() {
-        logD("close")
+        logD("close() called, flushing buffers")
         runBlocking(coroutineContext) {
             currentBuffer?.let {
-                // Put current buffer to queue
+                enqueueBuffer(it)
                 currentBuffer = null
-                dataBufferQueue.put(it)
             }
-            // Put end flag to queue
+            // enqueue end signal
             dataBufferQueue.put(WriteDataBuffer.endOfData)
-            writingCycleTask.await()
-            logD("writingCycleTask completed")
+            writingJob.join()
+            logD("Writing job finished")
         }
     }
 
     /**
-    * Data buffer
-    */
+     * Data buffer class
+     */
     data class WriteDataBuffer(
-        /** Data absolute start position */
+        /** Start position in stream */
         val position: Long,
-        /** Data buffer */
-        val data: ByteBuffer,
+        /** Byte buffer */
+        val data: ByteBuffer
     ) {
-        /** Data length */
         val length: Int
             get() = data.position()
-
-        /** End position */
         val endPosition: Long
             get() = position + length
-
-        /** True if this is end of data. */
+        val isFull: Boolean
+            get() = !data.hasRemaining()
         val isEndOfData: Boolean
             get() = position < 0
 
@@ -160,8 +156,9 @@ class BackgroundBufferWriter(
     }
 
     companion object {
-        private const val DEFAULT_BUFFER_SIZE = 1024 * 1024
-        private const val DEFAULT_CAPACITY = 5
+        // 1MB / buffer
+        private const val DEFAULT_BUFFER_SIZE = BUFFER_SIZE
+        // 32 buffers x 1MB = 32MB total
+        private const val DEFAULT_CAPACITY = 32
     }
-
 }
