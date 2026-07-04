@@ -1,7 +1,9 @@
 package com.wa2c.android.cifsdocumentsprovider.data.storage.manager
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
@@ -17,7 +19,6 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import java.io.IOException
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -66,21 +67,31 @@ class FileDescriptorManager @Inject internal constructor(
                     getFileDescriptor().use { fd ->
                         MediaMetadataRetriever().use { mmr ->
                             mmr.setDataSource(fd.fileDescriptor)
-                            mmr.embeddedPicture
-                        }?.let { imageBytes ->
-                            imageBytes.inputStream().use { input ->
-                                val buffer = ByteArray(BUFFER_SIZE)
-                                var bytes = input.read(buffer)
-                                while (bytes >= 0) {
-                                    if (isActive.not()) break
-                                    output.write(buffer, 0, bytes)
-                                    bytes = input.read(buffer)
+                            val imageBytes = mmr.embeddedPicture
+                            if (imageBytes != null) {
+                                // Embedded cover art (audio files, some videos)
+                                imageBytes.inputStream().use { input ->
+                                    val buffer = ByteArray(BUFFER_SIZE)
+                                    var bytes = input.read(buffer)
+                                    while (bytes >= 0) {
+                                        if (isActive.not()) break
+                                        output.write(buffer, 0, bytes)
+                                        bytes = input.read(buffer)
+                                    }
+                                }
+                            } else {
+                                // No embedded art: extract a video frame
+                                extractVideoFrame(mmr)?.let { bitmap ->
+                                    if (isActive) {
+                                        bitmap.compress(Bitmap.CompressFormat.JPEG, THUMBNAIL_JPEG_QUALITY, output)
+                                    }
+                                    bitmap.recycle()
                                 }
                             }
                         }
                     }
                 }
-            } catch (e: IOException) {
+            } catch (e: Exception) {
                 logE(e)
             } finally {
                 thumbnailJobs.remove(this.coroutineContext.job)
@@ -92,6 +103,42 @@ class FileDescriptorManager @Inject internal constructor(
         return pipe[0]
     }
 
+    /**
+     * Extract a scaled frame from a video for thumbnail use.
+     */
+    private fun extractVideoFrame(mmr: MediaMetadataRetriever): Bitmap? {
+        val durationMs = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)?.toLongOrNull() ?: 0L
+        val timeUs = durationMs * 100L // 10% into the video (ms -> us x1000, x0.1)
+        val width = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+        val height = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+        val maxSrc = maxOf(width, height)
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 && maxSrc > THUMBNAIL_MAX_SIZE) {
+            // Decoder-level downscaling (API 27+)
+            val scale = THUMBNAIL_MAX_SIZE.toFloat() / maxSrc
+            mmr.getScaledFrameAtTime(
+                timeUs,
+                MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
+                (width * scale).toInt().coerceAtLeast(1),
+                (height * scale).toInt().coerceAtLeast(1),
+            )
+        } else {
+            mmr.getFrameAtTime(timeUs, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { frame ->
+                val maxDim = maxOf(frame.width, frame.height)
+                if (maxDim > THUMBNAIL_MAX_SIZE) {
+                    val scale = THUMBNAIL_MAX_SIZE.toFloat() / maxDim
+                    Bitmap.createScaledBitmap(
+                        frame,
+                        (frame.width * scale).toInt().coerceAtLeast(1),
+                        (frame.height * scale).toInt().coerceAtLeast(1),
+                        true,
+                    ).also { scaled -> if (scaled != frame) frame.recycle() }
+                } else {
+                    frame
+                }
+            }
+        }
+    }
+
     fun cancelThumbnailLoading() {
         thumbnailJobs.forEach { it.cancel() }
         thumbnailJobs.clear()
@@ -101,4 +148,12 @@ class FileDescriptorManager @Inject internal constructor(
         cancelThumbnailLoading()
         if (fileHandler.isInitialized()) fileHandler.value.looper.quit()
     }
+
+    companion object {
+        /** Max thumbnail dimension (px) */
+        private const val THUMBNAIL_MAX_SIZE = 640
+        /** Thumbnail JPEG quality */
+        private const val THUMBNAIL_JPEG_QUALITY = 80
+    }
 }
+
