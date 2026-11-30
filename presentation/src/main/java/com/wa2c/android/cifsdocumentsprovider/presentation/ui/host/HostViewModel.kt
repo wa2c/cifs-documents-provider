@@ -2,13 +2,12 @@ package com.wa2c.android.cifsdocumentsprovider.presentation.ui.host
 
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.wa2c.android.cifsdocumentsprovider.common.values.HostSortType
 import com.wa2c.android.cifsdocumentsprovider.domain.model.HostData
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.HostRepository
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.MainCoroutineScope
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.HostScreenParamId
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -27,7 +26,7 @@ import javax.inject.Inject
 class HostViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val hostRepository: HostRepository,
-): ViewModel(), CoroutineScope by MainCoroutineScope() {
+): ViewModel() {
 
     private val paramId: String? = savedStateHandle[HostScreenParamId]
     val isInit = paramId.isNullOrEmpty()
@@ -46,7 +45,7 @@ class HostViewModel @Inject constructor(
 
 
     init {
-        launch {
+        viewModelScope.launch {
             hostRepository.hostFlow.collect {
                 if (it == null) {
                     _isLoading.emit(false)
@@ -55,7 +54,7 @@ class HostViewModel @Inject constructor(
                 }
             }
         }
-        launch {
+        viewModelScope.launch {
             sortType.collect {
                 setList(_hostDataList.value)
             }
@@ -70,7 +69,7 @@ class HostViewModel @Inject constructor(
     }
 
     fun sort(sortType: HostSortType) {
-        launch {
+        viewModelScope.launch {
             _sortType.emit(sortType)
             hostRepository.setSortType(sortType)
             setList(hostDataList.value)
@@ -78,7 +77,7 @@ class HostViewModel @Inject constructor(
     }
 
     fun discovery() {
-        launch {
+        viewModelScope.launch {
             runCatching {
                 hostRepository.stopDiscovery()
                 _hostDataList.emit(emptyList())
@@ -94,7 +93,7 @@ class HostViewModel @Inject constructor(
 
     override fun onCleared() {
         super.onCleared()
-        launch {
+        viewModelScope.launch {
             hostRepository.stopDiscovery()
             _isLoading.emit(false)
         }

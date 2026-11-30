@@ -2,7 +2,6 @@ package com.wa2c.android.cifsdocumentsprovider.presentation.ui.settings.componen
 
 import android.content.Intent
 import android.content.res.Configuration
-import android.net.Uri
 import android.provider.Settings
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.runtime.Composable
@@ -13,12 +12,13 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.Language
+import androidx.core.net.toUri
 import com.wa2c.android.cifsdocumentsprovider.common.values.OPEN_FILE_LIMIT_DEFAULT
 import com.wa2c.android.cifsdocumentsprovider.common.values.OPEN_FILE_LIMIT_MAX
 import com.wa2c.android.cifsdocumentsprovider.common.values.OPEN_FILE_LIMIT_MIN
 import com.wa2c.android.cifsdocumentsprovider.common.values.UiTheme
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.Language
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.getLabel
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.OptionItem
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
@@ -105,7 +105,8 @@ internal fun SettingsList(
             // Contributors
             SettingsItem(text = stringResource(id = R.string.settings_info_contributors)) {
                 onStartIntent(
-                    Intent(Intent.ACTION_VIEW, Uri.parse("https://github.com/wa2c/cifs-documents-provider/graphs/contributors"))
+                    Intent(Intent.ACTION_VIEW,
+                        "https://github.com/wa2c/cifs-documents-provider/graphs/contributors".toUri())
                 )
             }
 
@@ -114,7 +115,7 @@ internal fun SettingsList(
                 onStartIntent(
                     Intent(
                         Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        Uri.parse("package:" + context.packageName)
+                        ("package:" + context.packageName).toUri()
                     )
                 )
             }

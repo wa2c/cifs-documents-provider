@@ -1,7 +1,6 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ui.send
 
 import android.content.res.Configuration
-import android.net.Uri
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.clickable
@@ -35,9 +34,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.core.net.toUri
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wa2c.android.cifsdocumentsprovider.domain.model.SendData
 import com.wa2c.android.cifsdocumentsprovider.domain.model.SendDataState
@@ -54,7 +52,6 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.getAppTopAp
 @Composable
 fun SendScreen(
     viewModel: SendViewModel = hiltViewModel(viewModelStoreOwner = LocalContext.current as ComponentActivity),
-    lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
     onNavigateFinish: () -> Unit,
 ) {
     val snackbarHostState = remember { SnackbarHostState() }
@@ -280,8 +277,8 @@ private fun SendScreenPreview() {
                     name = "Sample1.jpg",
                     size = 1000000,
                     mimeType = "image/jpeg",
-                    sourceFileUri = Uri.parse("smb://pc1/send"),
-                    targetFileUri = Uri.parse("smb://pc2/receive"),
+                    sourceFileUri = "smb://pc1/send".toUri(),
+                    targetFileUri = "smb://pc2/receive".toUri(),
                     state = SendDataState.PROGRESS,
                     progressSize = 500000,
                 ),
@@ -290,8 +287,8 @@ private fun SendScreenPreview() {
                     name = "Sample2.MP3",
                     size = 2000000,
                     mimeType = "audio/mpeg",
-                    sourceFileUri = Uri.parse("smb://pc1/send"),
-                    targetFileUri = Uri.parse("smb://pc2/receive"),
+                    sourceFileUri = "smb://pc1/send".toUri(),
+                    targetFileUri = "smb://pc2/receive".toUri(),
                     state = SendDataState.READY,
                     progressSize = 0,
                 ),
@@ -300,8 +297,8 @@ private fun SendScreenPreview() {
                     name = "sample3.mp4",
                     size = 3000000,
                     mimeType = "video/mp4",
-                    sourceFileUri = Uri.parse("smb://pc1/send"),
-                    targetFileUri = Uri.parse("smb://pc2/receive"),
+                    sourceFileUri = "smb://pc1/send".toUri(),
+                    targetFileUri = "smb://pc2/receive".toUri(),
                     state = SendDataState.CANCEL,
                     progressSize = 2000000,
                 ),

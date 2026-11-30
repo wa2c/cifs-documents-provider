@@ -1,3 +1,5 @@
+package com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components
+
 import android.content.res.Configuration
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.Row

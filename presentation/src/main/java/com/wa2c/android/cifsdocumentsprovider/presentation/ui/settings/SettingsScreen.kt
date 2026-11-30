@@ -7,11 +7,11 @@ import androidx.activity.compose.BackHandler
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
@@ -31,17 +31,17 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.core.os.LocaleListCompat
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.mikepenz.aboutlibraries.ui.compose.LibrariesContainer
-import com.mikepenz.aboutlibraries.ui.compose.LibraryDefaults
-import com.mikepenz.aboutlibraries.ui.compose.libraryColors
+import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
+import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import com.wa2c.android.cifsdocumentsprovider.common.values.OPEN_FILE_LIMIT_DEFAULT
 import com.wa2c.android.cifsdocumentsprovider.common.values.UiTheme
 import com.wa2c.android.cifsdocumentsprovider.domain.model.KnownHost
@@ -54,6 +54,7 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.AppSnackbar
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.MutableStateAdapter
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.PopupMessageType
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
+import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.collectForSettings
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.getAppTopAppBarColors
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showError
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showPopup
@@ -74,37 +75,21 @@ fun SettingsScreen(
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val resources = LocalResources.current
     val clipboardManager = LocalClipboard.current
 
     SettingsScreenContainer(
         snackbarHostState = snackbarHostState,
-        theme = MutableStateAdapter(
-            state = viewModel.uiThemeFlow.collectAsStateWithLifecycle(UiTheme.DEFAULT),
-            mutate = { value ->
-                viewModel.setUiTheme(value)
-                AppCompatDelegate.setDefaultNightMode(value.mode)
-            },
-        ),
-        language = MutableStateAdapter(
-            state =  remember {
-                mutableStateOf(Language.findByCodeOrDefault(AppCompatDelegate.getApplicationLocales().toLanguageTags()))
-            },
-            mutate = { value ->
-                AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(value.code))
-            },
-        ),
-        openFileLimit = MutableStateAdapter(
-            state = viewModel.openFileLimitFlow.collectAsStateWithLifecycle(initialValue = OPEN_FILE_LIMIT_DEFAULT),
-            mutate = viewModel::setOpenFileLimit,
-        ),
-        useForeground = MutableStateAdapter(
-            state = viewModel.useForegroundFlow.collectAsStateWithLifecycle(initialValue = false),
-            mutate = viewModel::setUseForeground,
-        ),
-        useAsLocal = MutableStateAdapter(
-            state = viewModel.useAsLocalFlow.collectAsStateWithLifecycle(initialValue = false),
-            mutate = viewModel::setUseAsLocal,
-        ),
+        theme =  viewModel.uiTheme.collectForSettings(scope),
+        language =  remember {
+            MutableStateAdapter(
+                state = mutableStateOf(Language.findByCodeOrDefault(AppCompatDelegate.getApplicationLocales().toLanguageTags())),
+                mutate = { value -> AppCompatDelegate.setApplicationLocales(LocaleListCompat.forLanguageTags(value.code)) },
+            )
+        },
+        openFileLimit = viewModel.openFileLimit.collectForSettings(scope),
+        useForeground = viewModel.useForeground.collectForSettings(scope),
+        useAsLocal = viewModel.useAsLocal.collectForSettings(scope),
         knownHosts = viewModel.knownHostsFlow.collectAsStateWithLifecycle(emptyList()),
         onCopyToClipboard = { text ->
             scope.launch {
@@ -135,10 +120,14 @@ fun SettingsScreen(
     }
 
     LaunchedEffect(Unit) {
+        viewModel.uiTheme.data.collectIn(lifecycleOwner) {
+            AppCompatDelegate.setDefaultNightMode(it.mode)
+        }
+
         viewModel.exportResult.collectIn(lifecycleOwner) { result ->
             if (result.isSuccess) {
                 result.getOrNull()?.let {
-                    val message = context.getString(R.string.settings_transfer_export_message, it)
+                    val message = resources.getString(R.string.settings_transfer_export_message, it)
                     scope.showPopup(snackbarHostState, message, PopupMessageType.Success)
                 }
             } else {
@@ -148,7 +137,7 @@ fun SettingsScreen(
         viewModel.importResult.collectIn(lifecycleOwner) { result ->
             if (result.isSuccess) {
                 result.getOrNull()?.let {
-                    val message = context.getString(R.string.settings_transfer_import_message, it)
+                    val message = resources.getString(R.string.settings_transfer_import_message, it)
                     scope.showPopup(snackbarHostState, message, PopupMessageType.Success)
                 }
             } else {
@@ -220,11 +209,11 @@ private fun SettingsScreenContainer(
                 )
             } else if (showLibraries) {
                 // Libraries screen
+                val libraries by produceLibraries(R.raw.aboutlibraries)
                 LibrariesContainer(
-                    colors = LibraryDefaults.libraryColors(
-                        backgroundColor = MaterialTheme.colorScheme.background,
-                        contentColor = MaterialTheme.colorScheme.onBackground,
-                    ),
+                    libraries = libraries,
+                    modifier = Modifier
+                        .fillMaxSize(),
                 )
             } else {
                 // Settings screen

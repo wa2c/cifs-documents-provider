@@ -1,61 +1,69 @@
 [versions]
-aboutlibraries = "12.1.0"
-accompanistSystemuicontroller = "0.36.0"
+# App
+applicationId = "com.wa2c.android.cifsdocumentsprovider"
+appJavaVersion = "21"
+androidMinSdk = "26"
+androidTargetSdk = "37"
+appVersionCode = "31"
+appVersionName = "2.4.0"
+
+# Libraries
+aboutLibraries = "15.3.0"
 androidnetworktools = "0.4.5.3"
-androidxJunit = "1.2.1"
-androixUi = "1.7.9"
-apacheCommonsNet = "3.11.1"
+androidxJunit = "1.3.0"
+apacheCommonsNet = "3.13.0"
 apacheCommonsVfs = "2.10.0"
-appcompat = "1.7.0"
-androidxComposeBom = "2025.04.01"
-coreKtx = "1.16.0"
-datastorePreferences = "1.1.4"
-dcerpc = "0.12.12"
-documentfile = "1.0.1"
-gradle = "8.10.0"
-guava = "33.4.8-android"
-hiltAndroid = "2.56.2"
-hiltNavigationCompose = "1.2.0"
+appcompat = "1.8.0"
+androidxComposeBom = "2026.11.01"
+coreKtx = "1.19.1"
+datastorePreferences = "1.3.0"
+dcerpc = "0.12.13"
+documentfile = "1.1.0"
+gradle = "9.5.3"
+guava = "33.8.0-android"
+hiltAndroid = "2.60.1"
+hiltNavigationCompose = "1.4.0"
 jcifsNg = "2.1.10"
-jsch = "0.2.26"
+jsch = "2.28.8"
 junit = "4.13.2"
-kotlin = "2.1.20"
-kotlinxCoroutinesAndroid = "1.10.2"
-kotlinxSerializationJson = "1.8.1"
-ksp = "2.1.20-2.0.1"
-lifecycle = "2.8.7"
+kotlin = "2.4.21"
+kotlinxCoroutinesAndroid = "1.11.0"
+kotlinxSerializationJson = "1.13.0"
+ksp = "2.3.6"
+lifecycle = "2.11.1"
 listenablefuture = "9999.0-empty-to-avoid-conflict-with-guava"
-material3 = "1.3.2"
-navigationCompose = "2.8.9"
-reorderable = "2.4.3"
-room = "2.7.1"
-smbj = "0.14.0"
+navigationCompose = "2.10.2"
+reorderable = "3.1.0"
+room = "2.8.5"
+smbj = "0.15.0"
 timber = "4.7.1" # TODO: Update after supporting Kotlin static call
-workRuntimeKtx = "2.10.1"
+workRuntimeKtx = "2.12.0"
 
 [libraries]
-aboutlibraries = { module = "com.mikepenz:aboutlibraries", version.ref = "aboutlibraries" }
-aboutlibraries-compose = { module = "com.mikepenz:aboutlibraries-compose", version.ref = "aboutlibraries" }
-accompanist-systemuicontroller = { module = "com.google.accompanist:accompanist-systemuicontroller", version.ref = "accompanistSystemuicontroller" }
+about-libraries-core = { module = "com.mikepenz:aboutlibraries-core", version.ref = "aboutLibraries" }
+about-libraries-compose = { module = "com.mikepenz:aboutlibraries-compose-m3", version.ref = "aboutLibraries" }
 androidnetworktools = { module = "com.github.stealthcopter:androidnetworktools", version.ref = "androidnetworktools" }
 androidx-appcompat = { module = "androidx.appcompat:appcompat", version.ref = "appcompat" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "coreKtx" }
 androidx-compose-bom = { module = "androidx.compose:compose-bom", version.ref = "androidxComposeBom" }
+androidx-ui = { group = "androidx.compose.ui", name = "ui" }
+androidx-ui-graphics = { group = "androidx.compose.ui", name = "ui-graphics" }
+androidx-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling" }
+androidx-ui-tooling-preview = { group = "androidx.compose.ui", name = "ui-tooling-preview" }
+androidx-ui-test-manifest = { group = "androidx.compose.ui", name = "ui-test-manifest" }
+androidx-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }
+androidx-material3 = { group = "androidx.compose.material3", name = "material3" }
 androidx-datastore-preferences = { module = "androidx.datastore:datastore-preferences", version.ref = "datastorePreferences" }
 androidx-documentfile = { module = "androidx.documentfile:documentfile", version.ref = "documentfile" }
 androidx-hilt-navigation-compose = { module = "androidx.hilt:hilt-navigation-compose", version.ref = "hiltNavigationCompose" }
 androidx-junit = { module = "androidx.test.ext:junit", version.ref = "androidxJunit" }
 androidx-lifecycle-runtime-compose = { module = "androidx.lifecycle:lifecycle-runtime-compose", version.ref = "lifecycle" }
 androidx-lifecycle-viewmodel-compose = { module = "androidx.lifecycle:lifecycle-viewmodel-compose", version.ref = "lifecycle" }
-androidx-material3 = { module = "androidx.compose.material3:material3", version.ref = "material3" }
 androidx-navigation-compose = { module = "androidx.navigation:navigation-compose", version.ref = "navigationCompose" }
 androidx-room-compiler = { module = "androidx.room:room-compiler", version.ref = "room" }
 androidx-room-ktx = { module = "androidx.room:room-ktx", version.ref = "room" }
 androidx-room-paging = { module = "androidx.room:room-paging", version.ref = "room" }
 androidx-room-runtime = { module = "androidx.room:room-runtime", version.ref = "room" }
-androidx-ui = { module = "androidx.compose.ui:ui", version.ref = "androixUi" }
-androidx-ui-tooling = { module = "androidx.compose.ui:ui-tooling", version.ref = "androixUi" }
-androidx-ui-tooling-preview = { module = "androidx.compose.ui:ui-tooling-preview", version.ref = "androixUi" }
 androidx-work-runtime = { module = "androidx.work:work-runtime-ktx", version.ref = "workRuntimeKtx" }
 apache-commons-net = { module = "commons-net:commons-net", version.ref = "apacheCommonsNet" }
 apache-commons-vfs = { module = "org.apache.commons:commons-vfs2-jackrabbit2", version.ref = "apacheCommonsVfs" }
@@ -74,12 +82,11 @@ smbj = { module = "com.hierynomus:smbj", version.ref = "smbj" }
 timber = { module = "com.jakewharton.timber:timber", version.ref = "timber" }
 
 [plugins]
-aboutlibraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutlibraries" }
+about-libraries = { id = "com.mikepenz.aboutlibraries.plugin", version.ref = "aboutLibraries" }
 android-application = { id = "com.android.application", version.ref = "gradle" }
 android-library = { id = "com.android.library", version.ref = "gradle" }
 hilt-android = { id = "com.google.dagger.hilt.android", version.ref = "hiltAndroid" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
-kotlin-android = { id = "org.jetbrains.kotlin.android", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
 kotlin-parcelize = { id = "org.jetbrains.kotlin.plugin.parcelize", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

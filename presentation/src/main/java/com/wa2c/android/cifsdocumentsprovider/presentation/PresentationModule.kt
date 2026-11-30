@@ -1,8 +1,8 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation
 
 import android.content.Context
-import com.wa2c.android.cifsdocumentsprovider.domain.repository.StorageRepository
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.SendRepository
+import com.wa2c.android.cifsdocumentsprovider.domain.repository.StorageRepository
 import dagger.Module
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn

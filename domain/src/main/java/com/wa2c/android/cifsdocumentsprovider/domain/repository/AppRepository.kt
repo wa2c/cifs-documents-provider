@@ -6,7 +6,6 @@ import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.values.ImportOption
 import com.wa2c.android.cifsdocumentsprovider.common.values.ProtocolType
 import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
-import com.wa2c.android.cifsdocumentsprovider.common.values.UiTheme
 import com.wa2c.android.cifsdocumentsprovider.data.db.ConnectionIO
 import com.wa2c.android.cifsdocumentsprovider.data.db.ConnectionSettingDao
 import com.wa2c.android.cifsdocumentsprovider.data.preference.AppPreferencesDataStore
@@ -16,6 +15,7 @@ import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toDataM
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toDomainModel
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toIndexModel
 import com.wa2c.android.cifsdocumentsprovider.domain.model.KnownHost
+import com.wa2c.android.cifsdocumentsprovider.domain.model.SettingsModel
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -49,30 +49,17 @@ class AppRepository @Inject internal constructor(
         }
     }
 
-
     /** UI Theme */
-    val uiThemeFlow = appPreferences.uiThemeFlow
+    val uiTheme = SettingsModel(_data = appPreferences.uiThemeFlow, invoke = appPreferences::setUiTheme)
 
-    /** UI Theme */
-    suspend fun setUiTheme(value: UiTheme) = appPreferences.setUiTheme(value)
-
-    /** Open File limit */
-    val openFileLimitFlow = appPreferences.openFileLimitFlow
-
-    /** Open File limit */
-    suspend fun setOpenFileLimit(value: Int) = appPreferences.setOpenFileLimit(value)
+    /** Open file limit */
+    val openFileLimit = SettingsModel(_data = appPreferences.openFileLimitFlow, invoke = appPreferences::setOpenFileLimit)
 
     /** Use as local */
-    val useAsLocalFlow = appPreferences.useAsLocalFlow
-
-    /** Use as local */
-    suspend fun setUseAsLocal(value: Boolean) = appPreferences.setUseAsLocal(value)
+    val useAsLocal = SettingsModel(_data = appPreferences.useAsLocalFlow, invoke = appPreferences::setUseAsLocal)
 
     /** Use foreground to make the app resilient to closing by Android OS */
-    val useForegroundFlow = appPreferences.useForegroundFlow
-
-    /** Use foreground to make the app resilient to closing by Android OS */
-    suspend fun setUseForeground(value: Boolean) = appPreferences.setUseForeground(value)
+    val useForeground = SettingsModel(_data = appPreferences.useForegroundFlow, invoke = appPreferences::setUseForeground)
 
     /**
      * Get known hosts

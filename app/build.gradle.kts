@@ -1,35 +1,26 @@
+import com.android.build.api.dsl.ApplicationExtension
+
 plugins {
     alias(libs.plugins.android.application)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
 }
 
-val applicationId: String by rootProject.extra
-val javaVersion: JavaVersion by rootProject.extra
-val androidCompileSdk: Int by rootProject.extra
-val androidMinSdk: Int by rootProject.extra
-val appVersionName: String by rootProject.extra
-val appVersionCode: Int by rootProject.extra
-
-android {
-    compileSdk = androidCompileSdk
-    namespace = applicationId
-    compileOptions {
-        sourceCompatibility = javaVersion
-        targetCompatibility = javaVersion
-    }
+configure<ApplicationExtension> {
+    compileSdk = libs.versions.androidTargetSdk.get().toInt()
+    namespace = libs.versions.applicationId.get()
 
     defaultConfig {
-        applicationId = applicationId
-        minSdk = androidMinSdk
-        targetSdk = androidCompileSdk
-        versionCode = appVersionCode
-        versionName = appVersionName
+        applicationId = libs.versions.applicationId.get()
+        minSdk = libs.versions.androidMinSdk.get().toInt()
+        targetSdk = libs.versions.androidTargetSdk.get().toInt()
+        versionCode = libs.versions.appVersionCode.get().toInt()
+        versionName = libs.versions.appVersionName.get()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         base.archivesName.set("CIFSDocumentsProvider-${versionName}")
+        multiDexEnabled = true
     }
 
     buildTypes {
@@ -38,6 +29,7 @@ android {
         }
         release {
             isMinifyEnabled = false
+            isShrinkResources = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
@@ -45,12 +37,6 @@ android {
     signingConfigs  {
         getByName("debug") {
             storeFile = file("$rootDir/debug.keystore")
-        }
-    }
-
-    kotlin {
-        jvmToolchain {
-            languageVersion.set(JavaLanguageVersion.of(javaVersion.majorVersion))
         }
     }
 
@@ -67,6 +53,12 @@ android {
     }
 }
 
+kotlin {
+    jvmToolchain {
+        languageVersion.set(JavaLanguageVersion.of(libs.versions.appJavaVersion.get()))
+    }
+}
+
 dependencies {
     implementation(fileTree(mapOf("dir" to "libs", "include" to arrayOf("*.jar"))))
     implementation(project(":common"))
@@ -74,6 +66,7 @@ dependencies {
     implementation(project(":domain"))
 
     implementation(libs.androidx.appcompat)
+    implementation(libs.androidx.core.ktx)
     implementation(libs.hilt.android)
     implementation(libs.androidx.work.runtime)
     ksp(libs.hilt.android.compiler)

@@ -1,13 +1,12 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ui.folder
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnection
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
 import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageUri
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.EditRepository
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.MainCoroutineScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -22,7 +21,7 @@ import javax.inject.Inject
 @HiltViewModel
 class FolderViewModel @Inject constructor(
     private val editRepository: EditRepository
-): ViewModel(), CoroutineScope by MainCoroutineScope() {
+): ViewModel() {
 
     private val temporaryConnection: RemoteConnection by lazy {
         editRepository.loadTemporaryConnection() ?: throw IllegalStateException()
@@ -43,7 +42,7 @@ class FolderViewModel @Inject constructor(
     val isLoading: StateFlow<Boolean> = _isLoading
 
     init {
-        launch {
+        viewModelScope.launch {
             loadList(currentUri.value)
         }
     }
@@ -53,7 +52,7 @@ class FolderViewModel @Inject constructor(
      */
     fun onSelectFolder(file: RemoteFile) {
         if (isLoading.value) return
-        launch {
+        viewModelScope.launch {
             loadList(file.uri)
         }
     }
@@ -64,7 +63,7 @@ class FolderViewModel @Inject constructor(
      */
     fun onUpFolder(): Boolean {
         val uri = currentUri.value.parentUri ?: return false
-        launch {
+        viewModelScope.launch {
             loadList(uri)
         }
         return true
@@ -75,7 +74,7 @@ class FolderViewModel @Inject constructor(
      * Reload current folder
      */
     fun onClickReload() {
-        launch {
+        viewModelScope.launch {
             loadList(currentUri.value)
         }
     }

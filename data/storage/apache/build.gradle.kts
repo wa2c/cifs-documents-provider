@@ -1,33 +1,24 @@
+import com.android.build.api.dsl.LibraryExtension
+
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
 }
 
-val applicationId: String by rootProject.extra
-val javaVersion: JavaVersion by rootProject.extra
-val androidCompileSdk: Int by rootProject.extra
-val androidMinSdk: Int by rootProject.extra
-
-android {
-    compileSdk = androidCompileSdk
-    namespace = "${applicationId}.data.storage.apache"
+configure<LibraryExtension> {
+    compileSdk = libs.versions.androidTargetSdk.get().toInt()
+    namespace = "${libs.versions.applicationId.get()}.data.storage.apache"
 
     defaultConfig {
-        minSdk = androidMinSdk
+        minSdk = libs.versions.androidMinSdk.get().toInt()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }
+}
 
-    compileOptions {
-        sourceCompatibility = javaVersion
-        targetCompatibility = javaVersion
-    }
-
-    kotlin {
-        jvmToolchain {
-            languageVersion.set(JavaLanguageVersion.of(javaVersion.majorVersion))
-        }
+kotlin {
+    jvmToolchain {
+        languageVersion.set(JavaLanguageVersion.of(libs.versions.appJavaVersion.get()))
     }
 }
 

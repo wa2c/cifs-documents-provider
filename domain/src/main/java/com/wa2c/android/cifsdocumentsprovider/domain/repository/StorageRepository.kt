@@ -40,7 +40,7 @@ class StorageRepository @Inject internal constructor(
     private val storageClientManager: StorageClientManager,
     private val appPreferences: AppPreferencesDataStore,
     private val connectionSettingDao: ConnectionSettingDao,
-    @IoDispatcher private val dispatcher: CoroutineDispatcher,
+    @param:IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) {
     /** Use as local */
     val useAsLocalFlow = appPreferences.useAsLocalFlow

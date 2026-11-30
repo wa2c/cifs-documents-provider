@@ -3,12 +3,9 @@ package com.wa2c.android.cifsdocumentsprovider.presentation.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wa2c.android.cifsdocumentsprovider.common.values.ImportOption
-import com.wa2c.android.cifsdocumentsprovider.common.values.UiTheme
 import com.wa2c.android.cifsdocumentsprovider.domain.model.KnownHost
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.AppRepository
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.MainCoroutineScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -24,7 +21,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val appRepository: AppRepository,
-): ViewModel(), CoroutineScope by MainCoroutineScope() {
+): ViewModel() {
 
     private val _exportResult = MutableSharedFlow<Result<Int>>()
     val exportResult = _exportResult.asSharedFlow()
@@ -43,28 +40,16 @@ class SettingsViewModel @Inject constructor(
     }
 
     /** UI Theme */
-    val uiThemeFlow = appRepository.uiThemeFlow
-
-    /** UI Theme */
-    fun setUiTheme(value: UiTheme) = launch { appRepository.setUiTheme(value) }
+    val uiTheme = appRepository.uiTheme
 
     /** Open file limit */
-    val openFileLimitFlow = appRepository.openFileLimitFlow
-
-    /** Open file limit */
-    fun setOpenFileLimit(value: Int) = launch { appRepository.setOpenFileLimit(value) }
+    val openFileLimit = appRepository.openFileLimit
 
     /** Use as local */
-    val useAsLocalFlow = appRepository.useAsLocalFlow
+    val useAsLocal = appRepository.useAsLocal
 
     /** Use foreground to make the app resilient to closing by Android OS */
-    val useForegroundFlow = appRepository.useForegroundFlow
-
-    /** Use as local */
-    fun setUseAsLocal(value: Boolean) = launch { appRepository.setUseAsLocal(value) }
-
-    /** Use foreground to make the app resilient to closing by Android OS */
-    fun setUseForeground(value: Boolean) = launch { appRepository.setUseForeground(value)}
+    val useForeground = appRepository.useForeground
 
     private val _knownHostsFlow = MutableStateFlow(emptyList<KnownHost>())
     val knownHostsFlow = _knownHostsFlow.asStateFlow()
@@ -73,7 +58,7 @@ class SettingsViewModel @Inject constructor(
      * Update known hosts
      */
     private fun updateKnownHosts() {
-        launch {
+        viewModelScope.launch {
             _knownHostsFlow.emit(appRepository.getKnownHosts())
         }
     }
@@ -82,7 +67,7 @@ class SettingsViewModel @Inject constructor(
      * Delete known host
      */
     fun deleteKnownHost(knownHost: KnownHost) {
-        launch {
+        viewModelScope.launch {
             appRepository.deleteKnownHost(knownHost)
             updateKnownHosts()
         }
@@ -96,7 +81,7 @@ class SettingsViewModel @Inject constructor(
         password: String,
         checkedId: Set<String>,
     ) {
-        launch {
+        viewModelScope.launch {
             runCatching {
                 appRepository.exportSettings(uriText, password, checkedId)
             }.onSuccess {
@@ -111,7 +96,7 @@ class SettingsViewModel @Inject constructor(
      * Import settings
      */
     fun importSettings(uriText: String, password: String, importOption: ImportOption) {
-        launch {
+        viewModelScope.launch {
             runCatching {
                 appRepository.importSettings(uriText, password, importOption)
             }.onSuccess {

@@ -7,9 +7,7 @@ import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.values.UiTheme
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.AppRepository
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.SendRepository
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.MainCoroutineScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.asSharedFlow
@@ -23,10 +21,10 @@ import javax.inject.Inject
 class MainViewModel @Inject constructor(
     private val appRepository: AppRepository,
     private val sendRepository: SendRepository,
-): ViewModel(), CoroutineScope by MainCoroutineScope() {
+): ViewModel() {
 
     /** UI Theme */
-    val uiThemeFlow = appRepository.uiThemeFlow.stateIn(viewModelScope, SharingStarted.Eagerly, UiTheme.DEFAULT)
+    val uiThemeFlow = appRepository.uiTheme.data.stateIn(viewModelScope, SharingStarted.Eagerly, UiTheme.DEFAULT)
 
     /** Send data list */
     val sendDataList = sendRepository.sendDataList
@@ -42,20 +40,20 @@ class MainViewModel @Inject constructor(
      */
     fun sendUri(sourceUriList: List<Uri>, targetUri: Uri) {
         logD("sendUri")
-        launch {
+        viewModelScope.launch {
             sendRepository.sendUri(sourceUriList, targetUri)
         }
     }
 
 
     fun clearUri() {
-        launch {
+        viewModelScope.launch {
             sendRepository.clear()
         }
     }
 
     fun showEditScreen(storageId: String) {
-        launch {
+        viewModelScope.launch {
             _showEdit.emit(storageId)
         }
     }

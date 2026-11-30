@@ -34,7 +34,7 @@ class EditRepository @Inject internal constructor(
     private val documentFileManager: DocumentFileManager,
     private val sshKeyManager: SshKeyManager,
     private val connectionSettingDao: ConnectionSettingDao,
-    @IoDispatcher private val dispatcher: CoroutineDispatcher,
+    @param:IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) {
 
     private var temporaryConnection: RemoteConnection? = null

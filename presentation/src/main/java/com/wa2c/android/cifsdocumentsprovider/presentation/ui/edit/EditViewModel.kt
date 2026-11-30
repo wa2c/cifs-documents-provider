@@ -10,11 +10,9 @@ import com.wa2c.android.cifsdocumentsprovider.common.utils.generateUUID
 import com.wa2c.android.cifsdocumentsprovider.domain.model.ConnectionResult
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnection
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.EditRepository
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.MainCoroutineScope
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.EditScreenParamHost
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.EditScreenParamId
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -33,7 +31,7 @@ import javax.inject.Inject
 class EditViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val editRepository: EditRepository,
-) : ViewModel(), CoroutineScope by MainCoroutineScope() {
+) : ViewModel() {
 
     private val paramId: String? = savedStateHandle[EditScreenParamId]
     private val paramHost: String? = savedStateHandle[EditScreenParamHost]
@@ -56,7 +54,7 @@ class EditViewModel @Inject constructor(
         get() = isNew || initConnection != remoteConnection.value
 
     init {
-        launch {
+        viewModelScope.launch {
             val connection = paramId?.let {
                 editRepository.getConnection(paramId)?.also { initConnection = it }
             } ?: RemoteConnection(id = currentId, name = paramHost ?: "", host = paramHost ?: "")
@@ -101,7 +99,7 @@ class EditViewModel @Inject constructor(
      * Check connection
      */
     fun onClickCheckConnection(addKnownHost: Boolean = false) {
-        launch {
+        viewModelScope.launch {
             _isBusy.emit(true)
             runCatching {
                 _connectionResult.emit(null)
@@ -119,7 +117,7 @@ class EditViewModel @Inject constructor(
     }
 
     fun onClickSearchHost() {
-        launch {
+        viewModelScope.launch {
             _navigateSearchHost.emit(currentId)
         }
     }
@@ -128,7 +126,7 @@ class EditViewModel @Inject constructor(
      * Select Folder Click
      */
     fun onClickSelectFolder() {
-        launch {
+        viewModelScope.launch {
             _isBusy.emit(true)
             runCatching {
                 val folderConnection = remoteConnection.value
@@ -151,7 +149,7 @@ class EditViewModel @Inject constructor(
      * Delete Click
      */
     fun onClickDelete() {
-        launch {
+        viewModelScope.launch {
             _isBusy.emit(true)
             runCatching {
                 editRepository.deleteConnection(currentId)
@@ -169,7 +167,7 @@ class EditViewModel @Inject constructor(
      * Save Click
      */
     fun onClickSave() {
-        launch {
+        viewModelScope.launch {
             _isBusy.emit(true)
             runCatching {
                 remoteConnection.value.let { con ->
@@ -205,7 +203,7 @@ class EditViewModel @Inject constructor(
      * Select external key
      */
     fun selectKey(uri: Uri) {
-        launch {
+        viewModelScope.launch {
             _isBusy.emit(true)
             runCatching {
                 editRepository.loadKeyFile(uri.toString()) // check key
@@ -224,7 +222,7 @@ class EditViewModel @Inject constructor(
      * Import external key
      */
     fun importKey(uri: Uri) {
-        launch {
+        viewModelScope.launch {
             _isBusy.emit(true)
             runCatching {
                 editRepository.loadKeyFile(uri.toString())
@@ -243,7 +241,7 @@ class EditViewModel @Inject constructor(
      * Input key
      */
     fun inputKey(key: String) {
-        launch {
+        viewModelScope.launch {
             _isBusy.emit(true)
             runCatching {
                 editRepository.checkKey(key)
@@ -259,7 +257,7 @@ class EditViewModel @Inject constructor(
     }
 
     fun clearKey() {
-        launch {
+        viewModelScope.launch {
             remoteConnection.emit(remoteConnection.value.copy(keyFileUri = null, keyData = null))
         }
     }

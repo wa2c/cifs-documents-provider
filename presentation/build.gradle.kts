@@ -1,47 +1,35 @@
+import com.android.build.api.dsl.LibraryExtension
+
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.parcelize)
-    alias(libs.plugins.aboutlibraries)
+    alias(libs.plugins.about.libraries)
 }
 
-val applicationId: String by rootProject.extra
-val javaVersion: JavaVersion by rootProject.extra
-val androidCompileSdk: Int by rootProject.extra
-val androidMinSdk: Int by rootProject.extra
-
-android {
-    compileSdk = androidCompileSdk
-    namespace = "${applicationId}.presentation"
+configure<LibraryExtension> {
+    compileSdk = libs.versions.androidTargetSdk.get().toInt()
+    namespace = "${libs.versions.applicationId.get()}.presentation"
 
     defaultConfig {
-        minSdk = androidMinSdk
+        minSdk = libs.versions.androidMinSdk.get().toInt()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
     }
 
-    compileOptions {
-        sourceCompatibility = javaVersion
-        targetCompatibility = javaVersion
-    }
-
-    kotlin {
-        jvmToolchain {
-            languageVersion.set(JavaLanguageVersion.of(javaVersion.majorVersion))
-        }
-    }
     buildFeatures {
         compose = true
     }
 }
 
-//aboutLibraries {
-//    configPath = "config"
-//}
+kotlin {
+    jvmToolchain {
+        languageVersion.set(JavaLanguageVersion.of(libs.versions.appJavaVersion.get()))
+    }
+}
 
 dependencies {
     implementation(project(":common"))
@@ -59,16 +47,12 @@ dependencies {
     // UI
 
     // Compose
-    val composeBom = platform(libs.androidx.compose.bom)
-    implementation(composeBom)
-    testImplementation(composeBom)
-    androidTestImplementation(composeBom)
+    implementation(platform(libs.androidx.compose.bom))
     implementation(libs.androidx.ui)
-    implementation(libs.androidx.material3)
+    implementation(libs.androidx.ui.graphics)
     implementation(libs.androidx.ui.tooling.preview)
-    debugImplementation(libs.androidx.ui.tooling)
+    implementation(libs.androidx.material3)
     implementation(libs.reorderable)
-    implementation(libs.accompanist.systemuicontroller)
     // Lifecycle
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -82,11 +66,15 @@ dependencies {
     // Util
 
     // OSS License
-    implementation(libs.aboutlibraries)
-    implementation(libs.aboutlibraries.compose)
+    implementation(libs.about.libraries.core)
+    implementation(libs.about.libraries.compose)
 
     // Test
 
     testImplementation(libs.junit)
     androidTestImplementation(libs.androidx.junit)
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation(libs.androidx.ui.test.junit4)
+    debugImplementation(libs.androidx.ui.tooling)
+    debugImplementation(libs.androidx.ui.test.manifest)
 }

@@ -21,7 +21,7 @@ import javax.inject.Singleton
 @Singleton
 class SendRepository @Inject internal constructor(
     private val documentFileManager: DocumentFileManager,
-    @IoDispatcher private val dispatcher: CoroutineDispatcher,
+    @param:IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) {
 
     private val _sendDataList = MutableStateFlow<List<SendData>>(emptyList())

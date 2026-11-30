@@ -2,9 +2,7 @@ package com.wa2c.android.cifsdocumentsprovider.presentation.ui.home
 
 import androidx.lifecycle.ViewModel
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.AppRepository
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.MainCoroutineScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
@@ -14,7 +12,7 @@ import javax.inject.Inject
 @HiltViewModel
 class HomeViewModel @Inject constructor(
     private val appRepository: AppRepository,
-): ViewModel(), CoroutineScope by MainCoroutineScope() {
+): ViewModel() {
 
     val connectionListFlow = appRepository.connectionListFlow
 

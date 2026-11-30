@@ -1,23 +1,19 @@
+import com.android.build.api.dsl.LibraryExtension
+
 plugins {
     alias(libs.plugins.android.library)
-    alias(libs.plugins.kotlin.android)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt.android)
     alias(libs.plugins.kotlin.parcelize)
     alias(libs.plugins.kotlin.serialization)
 }
 
-val applicationId: String by rootProject.extra
-val javaVersion: JavaVersion by rootProject.extra
-val androidCompileSdk: Int by rootProject.extra
-val androidMinSdk: Int by rootProject.extra
-
-android {
-    compileSdk = androidCompileSdk
-    namespace = "${applicationId}.domain"
+configure<LibraryExtension> {
+    compileSdk = libs.versions.androidTargetSdk.get().toInt()
+    namespace = "${libs.versions.applicationId.get()}.domain"
 
     defaultConfig {
-        minSdk = androidMinSdk
+        minSdk = libs.versions.androidMinSdk.get().toInt()
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         consumerProguardFiles("consumer-rules.pro")
@@ -25,19 +21,14 @@ android {
         buildConfigField("String", "K", "\"com.wa2c.android\"")
     }
 
-    compileOptions {
-        sourceCompatibility = javaVersion
-        targetCompatibility = javaVersion
-    }
-
-    kotlin {
-        jvmToolchain {
-            languageVersion.set(JavaLanguageVersion.of(javaVersion.majorVersion))
-        }
-    }
-
     buildFeatures {
         buildConfig = true
+    }
+}
+
+kotlin {
+    jvmToolchain {
+        languageVersion.set(JavaLanguageVersion.of(libs.versions.appJavaVersion.get()))
     }
 }
 

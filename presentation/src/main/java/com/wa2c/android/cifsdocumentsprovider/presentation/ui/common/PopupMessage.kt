@@ -52,7 +52,7 @@ sealed class PopupMessage : Parcelable {
     @Parcelize
     data class Resource(
         /** Text */
-        @StringRes val res: Int,
+        @param:StringRes val res: Int,
         override val type: PopupMessageType?,
         override val error: Throwable? = null,
     ) : PopupMessage()

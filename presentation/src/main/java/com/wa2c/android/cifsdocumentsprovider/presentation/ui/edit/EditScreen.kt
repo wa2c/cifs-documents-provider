@@ -1,8 +1,5 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit
 
-import InputCheck
-import InputMultiSelect
-import InputOption
 import android.annotation.SuppressLint
 import android.content.ClipData
 import android.content.Context
@@ -47,7 +44,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
-import androidx.compose.ui.platform.LocalAutofillManager
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
@@ -56,7 +52,7 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -91,6 +87,9 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.collectAsMu
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.getAppTopAppBarColors
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showError
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showPopup
+import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputCheck
+import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputMultiSelect
+import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputOption
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputText
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.KeyInputDialog
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.SectionTitle

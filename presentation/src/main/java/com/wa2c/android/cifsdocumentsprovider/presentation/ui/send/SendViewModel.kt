@@ -1,12 +1,11 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ui.send
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.domain.model.SendData
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.SendRepository
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.MainCoroutineScope
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -16,7 +15,7 @@ import javax.inject.Inject
 @HiltViewModel
 class SendViewModel @Inject constructor(
     private val sendRepository: SendRepository,
-): ViewModel(), CoroutineScope by MainCoroutineScope() {
+): ViewModel() {
 
     val sendDataList = sendRepository.sendDataList
 
@@ -26,28 +25,28 @@ class SendViewModel @Inject constructor(
      */
     fun onStartSend(toReadyConfirm: Boolean) {
         logD("updateConfirmation")
-        launch {
+        viewModelScope.launch {
             sendRepository.start(toReadyConfirm)
         }
     }
 
     fun onClickCancel(sendData: SendData) {
         logD("onClickCancel")
-        launch {
+        viewModelScope.launch {
             sendRepository.cancel(sendData.id)
         }
     }
 
     fun onClickRetry(sendData: SendData) {
         logD("onClickRetry")
-        launch {
+        viewModelScope.launch {
             sendRepository.retry(sendData.id)
         }
     }
 
     fun onClickRemove(sendData: SendData) {
         logD("onClickRemove")
-        launch {
+        viewModelScope.launch {
             sendRepository.remove(sendData.id)
         }
     }
@@ -57,7 +56,7 @@ class SendViewModel @Inject constructor(
      */
     fun onClickCancelAll() {
         logD("onClickCancelAll")
-        launch {
+        viewModelScope.launch {
             sendRepository.cancelAll()
         }
     }
