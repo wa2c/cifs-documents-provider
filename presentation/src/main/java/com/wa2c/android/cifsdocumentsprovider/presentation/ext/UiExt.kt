@@ -1,10 +1,14 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ext
 
+import android.Manifest
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.text.format.DateUtils
 import android.text.format.Formatter
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
@@ -19,6 +23,24 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+
+/**
+ * Local network permission (Android 17+). Null if not required.
+ */
+val localNetworkPermission: String?
+    get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.CINNAMON_BUN) {
+        Manifest.permission.ACCESS_LOCAL_NETWORK
+    } else {
+        null
+    }
+
+/**
+ * True if local network access is allowed.
+ */
+fun Context.isLocalNetworkPermissionGranted(): Boolean {
+    val permission = localNetworkPermission ?: return true
+    return ContextCompat.checkSelfPermission(this, permission) == PackageManager.PERMISSION_GRANTED
+}
 
 /**
  * Collect flow

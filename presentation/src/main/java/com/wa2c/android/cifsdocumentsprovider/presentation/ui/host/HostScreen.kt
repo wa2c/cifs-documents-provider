@@ -1,6 +1,8 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ui.host
 
 import android.content.res.Configuration
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -21,11 +23,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -38,6 +42,8 @@ import com.wa2c.android.cifsdocumentsprovider.common.values.HostSortType
 import com.wa2c.android.cifsdocumentsprovider.domain.model.HostData
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.isLocalNetworkPermissionGranted
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.localNetworkPermission
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.labelRes
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.AppSnackbarHost
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.BottomButton
@@ -68,6 +74,25 @@ fun HostScreen(
     val isLoading = viewModel.isLoading.collectAsStateWithLifecycle()
     val connectionList = viewModel.hostDataList.collectAsStateWithLifecycle()
 
+    val context = LocalContext.current
+    val permissionLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { isGranted ->
+        if (isGranted) {
+            viewModel.discovery()
+        } else {
+            scope.showError(snackbarHostState, stringRes = R.string.host_local_network_permission_denied)
+        }
+    }
+    val startDiscovery: () -> Unit = {
+        val permission = localNetworkPermission
+        if (permission == null || context.isLocalNetworkPermissionGranted()) {
+            viewModel.discovery()
+        } else {
+            permissionLauncher.launch(permission)
+        }
+    }
+
     HostScreenContainer(
         snackbarHostState = snackbarHostState,
         isInit = viewModel.isInit,
@@ -75,17 +100,18 @@ fun HostScreen(
         hostList = connectionList.value,
         onClickBack = { onNavigateBack() },
         onClickSort = { showSortDialog.value = true },
-        onClickReload = { viewModel.discovery() },
+        onClickReload = { startDiscovery() },
         onClickItem = { host -> selectedHost.value = host },
         onClickSet = { onSetManually() },
     )
 
     // Sort dialog
     if (showSortDialog.value) {
+        val sortType = viewModel.sortType.collectAsState()
         val types =  HostSortType.entries
         SingleChoiceDialog(
             items = types.map { stringResource(id = it.labelRes) },
-            selectedIndex = types.indexOfFirst { it == viewModel.sortType.value },
+            selectedIndex = types.indexOfFirst { it == sortType.value },
             dismissButton = DialogButton(
                 label = stringResource(id = R.string.general_close),
                 onClick = { showSortDialog.value = false }
@@ -124,6 +150,13 @@ fun HostScreen(
         } else {
             onSelectItem(host.hostName)
             selectedHost.value = null
+        }
+    }
+
+    LaunchedEffect(Unit) {
+        if (!viewModel.isDiscoveryRequested) {
+            viewModel.isDiscoveryRequested = true
+            startDiscovery()
         }
     }
 

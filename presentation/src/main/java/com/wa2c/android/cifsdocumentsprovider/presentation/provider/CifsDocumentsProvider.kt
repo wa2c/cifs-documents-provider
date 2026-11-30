@@ -206,17 +206,43 @@ class CifsDocumentsProvider : DocumentsProvider() {
         parentDocumentId: String?,
         childDocumentId: String?
     ): DocumentsContract.Path {
-        parentDocumentId ?: throw FileNotFoundException()
+        logD("findDocumentPath: parentDocumentId=$parentDocumentId, childDocumentId=$childDocumentId")
+        // The path must start from the parent (tree root) document, or the storage root document if parent is null.
+        val rootDocumentId = parentDocumentId ?: DocumentId.ROOT_DOCUMENT_ID_TEXT
         val pathList = mutableListOf<String>()
-        var currentId = childDocumentId ?: throw FileNotFoundException()
-        do {
+        var currentId: String = childDocumentId ?: throw FileNotFoundException()
+        while (!isSameDocument(currentId, rootDocumentId)) {
             pathList.add(0, currentId)
-            currentId = currentId.trimEnd(URI_SEPARATOR).let { it.substring(0, it.lastIndexOf(URI_SEPARATOR) + 1) }
-        } while (currentId.contains(parentDocumentId))
+            currentId = getParentDocumentId(currentId) ?: throw FileNotFoundException()
+        }
+        pathList.add(0, rootDocumentId)
         return DocumentsContract.Path(
-            DocumentId.fromIdText(parentDocumentId)?.connectionId,
+            // Root ID must be null when the parent is specified (tree URI).
+            if (parentDocumentId == null) URI_AUTHORITY else null,
             pathList
         )
+    }
+
+    /**
+     * Get parent document ID. Null if the document is the storage root.
+     */
+    private fun getParentDocumentId(documentId: String): String? {
+        if (documentId == DocumentId.ROOT_DOCUMENT_ID_TEXT) return null
+        val id = DocumentId.fromIdText(documentId) ?: return null
+        if (id.isRoot || id.isPathRoot) return DocumentId.ROOT_DOCUMENT_ID_TEXT
+        val parentPath = id.path.trimEnd(URI_SEPARATOR).let { it.substring(0, it.lastIndexOf(URI_SEPARATOR) + 1) }
+        return DocumentId.fromConnection(id.connectionId, parentPath)?.idText
+    }
+
+    /**
+     * True if the document IDs point to the same document. (Ignore the trailing separator)
+     */
+    private fun isSameDocument(documentId1: String, documentId2: String): Boolean {
+        if (documentId1 == documentId2) return true
+        if (documentId1 == DocumentId.ROOT_DOCUMENT_ID_TEXT || documentId2 == DocumentId.ROOT_DOCUMENT_ID_TEXT) return false
+        val id1 = DocumentId.fromIdText(documentId1) ?: return false
+        val id2 = DocumentId.fromIdText(documentId2) ?: return false
+        return id1.connectionId == id2.connectionId && id1.path.trim(URI_SEPARATOR) == id2.path.trim(URI_SEPARATOR)
     }
 
     override fun isChildDocument(parentDocumentId: String?, documentId: String?): Boolean {

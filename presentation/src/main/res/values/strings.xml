@@ -98,6 +98,7 @@
     <string name="host_select_ip_address">IP Address</string>
     <string name="host_sort_button">Sort</string>
     <string name="host_reload_button">Reload</string>
+    <string name="host_local_network_permission_denied">Local network access is not allowed. Please allow \"Nearby devices\" permission in the app settings.</string>
     <string name="host_sort_type_detection_ascend">Detection (Ascend)</string>
     <string name="host_sort_type_detection_descend">Detection (Descend)</string>
     <string name="host_sort_type_host_name_ascend">Host Name (Ascend)</string>

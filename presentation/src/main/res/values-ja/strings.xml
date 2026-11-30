@@ -98,6 +98,7 @@
     <string name="host_select_ip_address">IPアドレス</string>
     <string name="host_sort_button">ソート</string>
     <string name="host_reload_button">リロード</string>
+    <string name="host_local_network_permission_denied">ローカルネットワークへのアクセスが許可されていません。アプリ設定で「付近のデバイス」の権限を許可してください。</string>
     <string name="host_sort_type_detection_ascend">検出順 (昇順)</string>
     <string name="host_sort_type_detection_descend">検出順 (降順)</string>
     <string name="host_sort_type_host_name_ascend">ホスト名 (昇順)</string>

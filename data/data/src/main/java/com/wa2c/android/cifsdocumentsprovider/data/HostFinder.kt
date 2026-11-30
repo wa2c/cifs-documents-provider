@@ -17,12 +17,14 @@ class HostFinder @Inject constructor() {
     private val _hostFlow: MutableSharedFlow<IpHost?> = MutableSharedFlow()
     val hostFlow: MutableSharedFlow<IpHost?> = _hostFlow
 
+    private var subnetDevices: SubnetDevices? = null
+
     /**
      * Start discovery
      */
     suspend fun startDiscovery() {
         try {
-            SubnetDevices.fromLocalAddress()
+            subnetDevices = SubnetDevices.fromLocalAddress()
                 .findDevices(object : SubnetDevices.OnSubnetDeviceFound {
                     override fun onDeviceFound(device: Device?) {
                         logD("onDeviceFound: ${device?.hostname} / ${device?.ip}")
@@ -54,11 +56,22 @@ class HostFinder @Inject constructor() {
      */
     suspend fun stopDiscovery() {
         try {
-            SubnetDevices.fromLocalAddress().cancel()
+            cancelDiscovery()
+        } finally {
+            _hostFlow.emit(null)
+        }
+    }
+
+    /**
+     * Cancel discovery without notification
+     */
+    fun cancelDiscovery() {
+        try {
+            subnetDevices?.cancel()
         } catch (e: Throwable) {
             logE(e)
         } finally {
-            _hostFlow.emit(null)
+            subnetDevices = null
         }
     }
 }

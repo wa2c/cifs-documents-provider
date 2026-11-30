@@ -45,4 +45,9 @@ class HostRepository @Inject internal constructor(
      */
     suspend fun stopDiscovery() = hostFinder.stopDiscovery()
 
+    /**
+     * Cancel discovery without notification
+     */
+    fun cancelDiscovery() = hostFinder.cancelDiscovery()
+
 }

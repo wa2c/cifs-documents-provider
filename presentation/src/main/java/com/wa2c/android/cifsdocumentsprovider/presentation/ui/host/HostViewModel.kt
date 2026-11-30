@@ -43,6 +43,9 @@ class HostViewModel @Inject constructor(
     private val _result = MutableSharedFlow<Result<Unit>>()
     val result: SharedFlow<Result<Unit>> = _result
 
+    /** True if the initial discovery has been requested */
+    var isDiscoveryRequested = false
+
 
     init {
         viewModelScope.launch {
@@ -59,7 +62,6 @@ class HostViewModel @Inject constructor(
                 setList(_hostDataList.value)
             }
         }
-        discovery()
     }
 
     private suspend fun setList(list: List<HostData>) {
@@ -92,11 +94,7 @@ class HostViewModel @Inject constructor(
     }
 
     override fun onCleared() {
-        super.onCleared()
-        viewModelScope.launch {
-            hostRepository.stopDiscovery()
-            _isLoading.emit(false)
-        }
+        hostRepository.cancelDiscovery()
     }
 
 
