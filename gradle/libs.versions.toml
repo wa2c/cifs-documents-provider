@@ -4,6 +4,8 @@ applicationId = "com.wa2c.android.cifsdocumentsprovider"
 appJavaVersion = "21"
 androidMinSdk = "26"
 androidTargetSdk = "37"
+androidCompileSdk = "37"
+androidCompileSdkMinor = "1"
 appVersionCode = "31"
 appVersionName = "2.4.0"
 

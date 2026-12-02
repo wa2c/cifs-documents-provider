@@ -8,7 +8,8 @@ plugins {
 
 configure<LibraryExtension> {
     namespace = "${libs.versions.applicationId.get()}.data.storage.manager"
-    compileSdk = libs.versions.androidTargetSdk.get().toInt()
+    compileSdk = libs.versions.androidCompileSdk.get().toInt()
+    compileSdkMinor = libs.versions.androidCompileSdkMinor.get().toInt()
 
     defaultConfig {
         minSdk = libs.versions.androidMinSdk.get().toInt()

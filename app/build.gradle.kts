@@ -7,7 +7,8 @@ plugins {
 }
 
 configure<ApplicationExtension> {
-    compileSdk = libs.versions.androidTargetSdk.get().toInt()
+    compileSdk = libs.versions.androidCompileSdk.get().toInt()
+    compileSdkMinor = libs.versions.androidCompileSdkMinor.get().toInt()
     namespace = libs.versions.applicationId.get()
 
     defaultConfig {
@@ -20,7 +21,6 @@ configure<ApplicationExtension> {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         base.archivesName.set("CIFSDocumentsProvider-${versionName}")
-        multiDexEnabled = true
     }
 
     buildTypes {
@@ -29,7 +29,7 @@ configure<ApplicationExtension> {
         }
         release {
             isMinifyEnabled = false
-            isShrinkResources = true
+            isShrinkResources = false
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }

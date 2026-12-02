@@ -5,7 +5,8 @@ plugins {
 }
 
 configure<LibraryExtension> {
-    compileSdk = libs.versions.androidTargetSdk.get().toInt()
+    compileSdk = libs.versions.androidCompileSdk.get().toInt()
+    compileSdkMinor = libs.versions.androidCompileSdkMinor.get().toInt()
     namespace = "${libs.versions.applicationId.get()}.data.storage.jcifsng"
 
     defaultConfig {
