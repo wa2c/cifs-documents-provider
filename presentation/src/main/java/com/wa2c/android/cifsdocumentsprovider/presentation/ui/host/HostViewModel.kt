@@ -24,7 +24,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class HostViewModel @Inject constructor(
-    private val savedStateHandle: SavedStateHandle,
+    savedStateHandle: SavedStateHandle,
     private val hostRepository: HostRepository,
     private val appRepository: AppRepository,
 ): ViewModel() {
@@ -148,7 +148,7 @@ class HostViewModel @Inject constructor(
                         if (it != 0) return it
                     }
                 }
-                return 0
+                0
             } else {
                 p0.ipAddress.compareTo(p1.ipAddress)
             }

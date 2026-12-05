@@ -5,9 +5,9 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
-import android.net.Uri
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.net.toUri
 import androidx.work.ForegroundInfo
 import com.wa2c.android.cifsdocumentsprovider.common.utils.getFileName
 import com.wa2c.android.cifsdocumentsprovider.common.values.NOTIFICATION_CHANNEL_ID_PROVIDER
@@ -60,7 +60,7 @@ class ProviderNotification(
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setStyle(
                 NotificationCompat.InboxStyle().also { style ->
-                    list.map { Uri.parse(it).getFileName(context) }.filter { it.isNotBlank() }.forEach { style.addLine(it) }
+                    list.map { it.toUri().getFileName(context) }.filter { it.isNotBlank() }.forEach { style.addLine(it) }
                 }
             )
             .build()

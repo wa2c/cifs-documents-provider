@@ -242,7 +242,7 @@ private fun MultiFloatingActionButtonPreview() {
         MultiFloatingActionButton(
             icon = ImageVector.vectorResource(id = R.drawable.ic_add_folder),
             items = arrayListOf(
-                FabItem(icon = painterResource(id = R.drawable.ic_add_folder), label = "", {})
+                FabItem(icon = painterResource(id = R.drawable.ic_add_folder), label = "") {}
             ),
             containerColor = MaterialTheme.colorScheme.primary,
             contentColor = contentColorFor(MaterialTheme.colorScheme.primary),

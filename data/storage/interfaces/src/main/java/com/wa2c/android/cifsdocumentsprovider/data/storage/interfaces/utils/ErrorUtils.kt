@@ -34,7 +34,7 @@ fun <T> processFileIo(context: CoroutineContext, process: suspend CoroutineScope
  */
 fun Throwable.getCause(): Throwable {
     val c = cause
-    return c?.getCause() ?: return this
+    return c?.getCause() ?: this
 }
 
 /**

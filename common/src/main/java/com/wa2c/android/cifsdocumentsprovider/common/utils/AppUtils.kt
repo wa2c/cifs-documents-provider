@@ -63,7 +63,7 @@ fun getUriText(type: StorageType, host: String?, port: String?, folder: String?,
  */
 fun getPort(port: String?, type: StorageType, isFtpsImplicit: Boolean): String? {
     if (!port.isNullOrEmpty()) return port
-    return if (type.protocol == ProtocolType.FTPS && isFtpsImplicit) return "$DEFAULT_FTPS_IMPLICIT_PORT"
+    return if (type.protocol == ProtocolType.FTPS && isFtpsImplicit) "$DEFAULT_FTPS_IMPLICIT_PORT"
     else null
 }
 

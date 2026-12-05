@@ -31,7 +31,7 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class EditViewModel @Inject constructor(
-    private val savedStateHandle: SavedStateHandle,
+    savedStateHandle: SavedStateHandle,
     private val editRepository: EditRepository,
     private val appRepository: AppRepository,
 ) : ViewModel() {
@@ -301,6 +301,5 @@ class EditViewModel @Inject constructor(
         runBlocking {
             editRepository.saveTemporaryConnection(null)
         }
-        super.onCleared()
     }
 }

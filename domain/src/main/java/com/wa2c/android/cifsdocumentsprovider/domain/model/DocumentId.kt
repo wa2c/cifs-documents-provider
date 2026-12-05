@@ -38,7 +38,7 @@ data class DocumentId(
 
     companion object {
 
-        val ROOT_DOCUMENT_ID_TEXT = "/"
+        const val ROOT_DOCUMENT_ID_TEXT = "/"
 
         val ROOT = DocumentId("", "")
 

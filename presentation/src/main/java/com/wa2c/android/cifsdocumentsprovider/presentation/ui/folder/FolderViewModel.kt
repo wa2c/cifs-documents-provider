@@ -99,7 +99,6 @@ class FolderViewModel @Inject constructor(
         runBlocking {
             _isLoading.emit(false)
         }
-        super.onCleared()
     }
 
 }

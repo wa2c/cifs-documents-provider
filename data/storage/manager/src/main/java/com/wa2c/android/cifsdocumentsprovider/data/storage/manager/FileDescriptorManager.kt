@@ -2,6 +2,7 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.manager
 
 import android.content.Context
 import android.media.MediaMetadataRetriever
+import android.os.Build
 import android.os.Handler
 import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
@@ -64,9 +65,22 @@ class FileDescriptorManager @Inject internal constructor(
             try {
                 ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]).use { output ->
                     getFileDescriptor().use { fd ->
-                        MediaMetadataRetriever().use { mmr ->
-                            mmr.setDataSource(fd.fileDescriptor)
-                            mmr.embeddedPicture
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                            MediaMetadataRetriever().use { mmr ->
+                                mmr.setDataSource(fd.fileDescriptor)
+                                mmr.embeddedPicture
+                            }
+                        } else {
+                            val mmr = MediaMetadataRetriever()
+                            try {
+                                mmr.setDataSource(fd.fileDescriptor)
+                                mmr.embeddedPicture
+                            } catch (e: Exception) {
+                                logE(e)
+                                throw e
+                            } finally {
+                                mmr.release()
+                            }
                         }?.let { imageBytes ->
                             imageBytes.inputStream().use { input ->
                                 val buffer = ByteArray(BUFFER_SIZE)

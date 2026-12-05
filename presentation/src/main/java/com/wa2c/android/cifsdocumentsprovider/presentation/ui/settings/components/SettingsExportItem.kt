@@ -77,7 +77,7 @@ private fun ExportDialog(
     onDismiss: (() -> Unit),
 ) {
     val connectionList = viewModel.connectionListFlow.collectAsStateWithLifecycle()
-    val password = remember { mutableStateOf<String>("") }
+    val password = remember { mutableStateOf("") }
     val checkedConnectionId = remember { mutableStateOf(setOf<String>()) }
 
     val exportLauncher = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("*/*")) { uri ->
@@ -179,7 +179,7 @@ private fun ExportDialogContent(
                 }
                 .padding(vertical = Theme.Sizes.SS)
         ) {
-            val partialCheck = 0 < checkedConnectionId.value.size && checkedConnectionId.value.size < connectionList.value.size
+            val partialCheck = checkedConnectionId.value.isNotEmpty() && checkedConnectionId.value.size < connectionList.value.size
             Checkbox(
                 checked = checkedConnectionId.value.isNotEmpty(),
                 onCheckedChange = null,
@@ -285,8 +285,8 @@ private fun ExportDialogContentPreview() {
         )
 
         ExportDialogContent(
-            password = remember { mutableStateOf<String>("") },
-            checkedConnectionId = remember { mutableStateOf(setOf<String>("1", "2")) },
+            password = remember { mutableStateOf("") },
+            checkedConnectionId = remember { mutableStateOf(setOf("1", "2")) },
             connectionList = remember { mutableStateOf(list) },
         )
     }

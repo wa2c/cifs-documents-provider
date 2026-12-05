@@ -20,7 +20,6 @@ fun LoadingBox(isLoading: Boolean) {
             .fillMaxSize()
             .background(Theme.Colors.LoadingBackground)
             .clickable(
-                enabled = isLoading,
                 indication = null,
                 interactionSource = interactionSource,
                 onClick = {}

@@ -67,7 +67,7 @@ private fun ImportDialog(
     viewModel: SettingsViewModel = hiltViewModel(),
     onDismiss: (() -> Unit),
 ) {
-    val password = remember { mutableStateOf<String>("") }
+    val password = remember { mutableStateOf("") }
     val importOption = remember { mutableStateOf<ImportOption?>(null) }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -112,7 +112,7 @@ private fun ImportDialogContent(
     importOption: MutableState<ImportOption?>,
 ) {
     var passwordVisible: Boolean by remember { mutableStateOf(false) }
-    var isReplace = (importOption.value == ImportOption.Replace)
+    val isReplace = (importOption.value == ImportOption.Replace)
 
     Column(
         modifier = Modifier
@@ -281,7 +281,7 @@ private fun SettingsImportItemPreview() {
 private fun ImportDialogContentPreview() {
     Theme.AppTheme {
         ImportDialogContent(
-            password = remember { mutableStateOf<String>("") },
+            password = remember { mutableStateOf("") },
             importOption = remember { mutableStateOf<ImportOption?>(ImportOption.Replace) },
         )
     }

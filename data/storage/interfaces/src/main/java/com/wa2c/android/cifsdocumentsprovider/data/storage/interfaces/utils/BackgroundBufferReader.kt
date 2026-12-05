@@ -69,7 +69,7 @@ class BackgroundBufferReader(
     /**
      * Reading cycle task
      */
-    private val readingCycleTask = launch(coroutineContext) {
+    private val readingCycleTask = launch {
         logD("[CYCLE] Begin: streamSize=$streamSize, bufferSize=$bufferSize")
         var startPosition = 0L
         var currentCyclePosition = 0L
@@ -115,7 +115,7 @@ class BackgroundBufferReader(
      * @param readSize Read data size.
      */
     private fun readAsync(streamPosition: Long, readSize: Int): Deferred<DataBuffer> {
-        return async (coroutineContext) {
+        return async {
             val data = ByteArray(readSize)
             val size = readBackgroundAsync(streamPosition, data, 0, readSize)
             val remain = readSize - size
@@ -187,11 +187,11 @@ class BackgroundBufferReader(
             return currentDataBuffer
         } else {
             for (i in 0..queueCapacity) {
-                dataBufferQueue.take()?.takeIf { it != dummyQueueItem }?.let {
-                    runBlocking { it.await() }?.let {
-                        logD("Next buffer: startPosition=${it.streamPosition}, length=${it.length} ")
-                        currentDataBuffer = it
-                        return it
+                dataBufferQueue.take()?.takeIf { it != dummyQueueItem }?.let { deferred ->
+                    runBlocking { deferred.await() }?.let { buffer ->
+                        logD("Next buffer: startPosition=${buffer.streamPosition}, length=${buffer.length} ")
+                        currentDataBuffer = buffer
+                        return buffer
                     }
                 }
             }

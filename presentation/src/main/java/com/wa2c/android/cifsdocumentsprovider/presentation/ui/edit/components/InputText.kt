@@ -21,7 +21,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.focus.FocusManager
@@ -47,7 +46,6 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.moveFocusOn
 /**
  * Input text
  */
-@OptIn(ExperimentalComposeUiApi::class)
 @Composable
 fun InputText(
     title: String,
@@ -146,7 +144,6 @@ fun InputText(
     }
 }
 
-@OptIn(ExperimentalComposeUiApi::class)
 @Preview(
     name = "Preview",
     group = "Group",

@@ -43,7 +43,7 @@ class BackgroundBufferWriter(
     /** Buffer unit size */
     private val bufferSize: Int = DEFAULT_BUFFER_SIZE,
     /** Buffer queue capacity  */
-    private val queueCapacity: Int = DEFAULT_CAPACITY,
+    queueCapacity: Int = DEFAULT_CAPACITY,
     /** Coroutine context */
     override val coroutineContext: CoroutineContext = Dispatchers.IO + Job(),
     /** Background writing */
@@ -57,7 +57,7 @@ class BackgroundBufferWriter(
     /**
      * Writing cycle task
      */
-    private val writingCycleTask = async(coroutineContext) {
+    private val writingCycleTask = async {
         logD("[CYCLE] Begin: bufferSize=$bufferSize")
         while (isActive) {
             try {

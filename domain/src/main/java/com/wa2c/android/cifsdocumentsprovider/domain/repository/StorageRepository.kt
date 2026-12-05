@@ -136,7 +136,7 @@ class StorageRepository @Inject internal constructor(
             val fileDocumentId = parentDocumentId.appendChild(name, isDirectory) ?: return@withContext null
             val request = getStorageRequest(fileDocumentId)?.let { r ->
                 if (r.connection.extension) {
-                    r.copy(r.connection, r.path?.addExtension(mimeType))
+                    r.copy(path = r.path?.addExtension(mimeType))
                 } else {
                     r
                 }

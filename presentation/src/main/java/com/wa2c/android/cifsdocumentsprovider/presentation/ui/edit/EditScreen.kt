@@ -22,7 +22,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -38,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.ExperimentalComposeUiApi
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -91,6 +89,7 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.Ke
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.SectionTitle
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.SubsectionTitle
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.UriText
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.nio.charset.Charset
 
@@ -123,8 +122,8 @@ fun EditScreen(
         uri?.let { viewModel.importKey(it) }
     }
 
-    selectedHost?.let { viewModel.remoteConnection.value = viewModel.remoteConnection.value.copy(host = it) }
-    selectedUri?.let { viewModel.remoteConnection.value = viewModel.remoteConnection.value.copy(folder = it.path) }
+    selectedHost?.let { host -> viewModel.remoteConnection.update { it.copy(host = host) } }
+    selectedUri?.let { uri -> viewModel.remoteConnection.update { it.copy(folder = uri.path) } }
 
     EditScreenContainer(
         isNew = viewModel.isNew,
@@ -291,7 +290,6 @@ fun EditScreen(
 /**
  * Edit Screen
  */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun EditScreenContainer(
     isNew: Boolean,

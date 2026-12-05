@@ -21,7 +21,7 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.MainActivity
 /**
  * Send Notification
  */
-class SendNotification constructor(
+class SendNotification(
     private val context: Context,
 ) {
     private val notificationManager: NotificationManager by lazy {
