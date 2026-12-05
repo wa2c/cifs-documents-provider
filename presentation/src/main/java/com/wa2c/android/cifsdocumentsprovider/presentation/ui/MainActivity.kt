@@ -1,12 +1,12 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ui
 
-import android.Manifest
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
@@ -16,7 +16,6 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
-import androidx.core.app.ActivityCompat
 import androidx.core.util.Consumer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.lifecycleScope
@@ -25,11 +24,14 @@ import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
 import com.wa2c.android.cifsdocumentsprovider.common.utils.mimeType
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.getCurrentReady
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.getStorageId
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.isLocalNetworkPermissionGranted
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.localNetworkPermission
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.mode
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.notificationPermission
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.LocalSnackbarHostState
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.MessageSnackbarVisual
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
@@ -50,20 +52,15 @@ class MainActivity : AppCompatActivity() {
     /** Work manager */
     private val workManager: WorkManager = WorkManager.getInstance(this)
 
+    private val permissions =  listOfNotNull(
+        notificationPermission,
+        localNetworkPermission,
+    )
+
     override fun onCreate(savedInstanceState: Bundle?) {
         enableEdgeToEdge()
 
         super.onCreate(savedInstanceState)
-
-        // request notification and local network permissions for the first time if not enabled.
-        listOfNotNull(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) Manifest.permission.POST_NOTIFICATIONS else null,
-            localNetworkPermission,
-        ).let { permissions ->
-            if (permissions.isNotEmpty()) {
-                ActivityCompat.requestPermissions(this, permissions.toTypedArray(), 0)
-            }
-        }
 
         AppCompatDelegate.setDefaultNightMode(mainViewModel.uiThemeFlow.value.mode) // Set theme
 
@@ -84,10 +81,19 @@ class MainActivity : AppCompatActivity() {
             @Suppress("DEPRECATION")
             window.statusBarColor = Theme.Colors.StatusBackground.toArgb()
 
+            val permissionLauncher = rememberLauncherForActivityResult(
+                ActivityResultContracts.RequestMultiplePermissions()
+            ) {
+                if (!isLocalNetworkPermissionGranted()) {
+                    mainViewModel.sendMessage(AppMessage.LocalNetworkPermissionDenied)
+                }
+            }
+
             CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
                 Theme.AppTheme(
                     darkTheme = mainViewModel.uiThemeFlow.collectAsStateWithLifecycle().value.isDark()
                 ) {
+
                     val showSendScreen = mainViewModel.showSend.collectAsStateWithLifecycle(initialValue = false)
 
                     MainNavHost(
@@ -124,6 +130,9 @@ class MainActivity : AppCompatActivity() {
                         workManager.enqueueUniqueWork(SendWorker.WORKER_NAME, ExistingWorkPolicy.KEEP, request)
                     }
                 }
+
+                // Permissions check
+                permissionLauncher.launch(permissions.toTypedArray())
             }
         }
     }

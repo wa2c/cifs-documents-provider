@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.values.UiTheme
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.AppRepository
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.SendRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -61,4 +62,12 @@ class MainViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Send message
+     */
+    fun sendMessage(message: AppMessage) {
+        viewModelScope.launch {
+            appRepository.sendMessage(message)
+        }
+    }
 }
