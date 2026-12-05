@@ -98,6 +98,7 @@
     <string name="host_select_ip_address">IP地址</string>
     <string name="host_sort_button">排序</string>
     <string name="host_reload_button">重新加载</string>
+    <string name="host_local_network_permission_denied">本地网络访问未获批准。请在应用设置中允许“附近设备”权限。</string>
     <string name="host_sort_type_detection_ascend">发现顺序（升序）</string>
     <string name="host_sort_type_detection_descend">发现顺序（降序）</string>
     <string name="host_sort_type_host_name_ascend">主机名（升序）</string>

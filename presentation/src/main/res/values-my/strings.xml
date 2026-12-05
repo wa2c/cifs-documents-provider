@@ -98,6 +98,7 @@
     <string name="host_select_ip_address">IP လိပ်စာ</string>
     <string name="host_sort_button">အမျိုးအစားတူများ</string>
     <string name="host_reload_button">Reload</string>
+    <string name="host_local_network_permission_denied">ဒေသတွင်းကွန်ရက်သို့ ဝင်ရောက်ခွင့် မပြုပါ။ အက်ပ်ဆက်တင်များတွင် \&quot;အနီးအနားရှိ စက်ပစ္စည်းများ\&quot; ခွင့်ပြုချက်ကို ခွင့်ပြုပါ။</string>
     <string name="host_sort_type_detection_ascend">ထောက်လှမ်းခြင်း(တက်မည်)</string>
     <string name="host_sort_type_detection_descend">ထောက်လှမ်းခြင်း (အဆင်း)</string>
     <string name="host_sort_type_host_name_ascend">Host အမည် (အတက်)</string>

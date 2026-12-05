@@ -98,6 +98,7 @@
     <string name="host_select_ip_address">Adresa IP</string>
     <string name="host_sort_button">Zoradiť</string>
     <string name="host_reload_button">Obnoviť</string>
+    <string name="host_local_network_permission_denied">Prístup k lokálnej sieti nie je povolený. V nastaveniach aplikácie povoľte povolenie „Zariadenia v okolí“.</string>
     <string name="host_sort_type_detection_ascend">Zistenia (Od najstaršieho)</string>
     <string name="host_sort_type_detection_descend">Zistenia (Od najnovšieho)</string>
     <string name="host_sort_type_host_name_ascend">Názvu hostiteľa (Od A po Z)</string>

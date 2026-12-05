@@ -98,6 +98,7 @@
     <string name="host_select_ip_address">عنوان ال ( آي بي )</string>
     <string name="host_sort_button">فرز</string>
     <string name="host_reload_button">إعادة تحميل</string>
+    <string name="host_local_network_permission_denied">لا يُسمح بالوصول إلى الشبكة المحلية. يُرجى منح إذن \&quot;الأجهزة القريبة\&quot; في إعدادات التطبيق.</string>
     <string name="host_sort_type_detection_ascend">تحرى (تصاعديا)</string>
     <string name="host_sort_type_detection_descend">تحرى (تنازليا)</string>
     <string name="host_sort_type_host_name_ascend">إسم المضيف (تصاعديا)</string>
