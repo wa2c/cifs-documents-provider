@@ -12,14 +12,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.autofill.ContentType
@@ -34,11 +29,9 @@ import androidx.compose.ui.semantics.contentType
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
-import androidx.compose.ui.text.input.PasswordVisualTransformation
-import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
-import com.wa2c.android.cifsdocumentsprovider.presentation.R
+import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.PasswordTextField
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.moveFocusOnEnter
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.moveFocusOnTab
@@ -64,51 +57,45 @@ fun InputText(
     onChange: (String?) -> Unit,
 ) {
     val isPassword = keyboardOptions.keyboardType == KeyboardType.Password
-    var passwordVisible: Boolean by remember { mutableStateOf(false) }
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(top = Theme.Sizes.SS)
     ) {
-        OutlinedTextField(
-            value = value ?: "",
-            label = { Text(title) },
-            enabled = enabled,
-            readOnly = readonly,
-            placeholder = { Text(hint) },
-            onValueChange = { value ->
-                onChange(if (keyboardOptions.keyboardType == KeyboardType.Number) value.filter { it.isDigit() } else value)
-            },
-            keyboardOptions = keyboardOptions,
-            visualTransformation = if (isPassword && !passwordVisible) {
-                PasswordVisualTransformation()
-            } else {
-                VisualTransformation.None
-            },
-            trailingIcon = if (isPassword) {
-                {
-                    IconButton(
-                        onClick = { passwordVisible = !passwordVisible }
-                    ) {
-                        Icon(
-                            imageVector = ImageVector.vectorResource(id = R.drawable.ic_visibility),
-                            contentDescription = "Password visibility",
-                        )
-                    }
-                }
-            } else {
-                null
-            },
-            maxLines = 1,
-            singleLine = true,
-            modifier = Modifier
-                .weight(1f)
-                .align(Alignment.CenterVertically)
-                .moveFocusOnEnter(focusManager)
-                .moveFocusOnTab(focusManager)
-                .semantics { autofillType?.let { contentType = it } },
-        )
+        val fieldModifier = Modifier
+            .weight(1f)
+            .align(Alignment.CenterVertically)
+            .moveFocusOnEnter(focusManager)
+            .moveFocusOnTab(focusManager)
+            .semantics { autofillType?.let { contentType = it } }
+
+        if (isPassword) {
+            PasswordTextField(
+                value = value ?: "",
+                onValueChange = { onChange(it) },
+                label = title,
+                placeholder = hint,
+                enabled = enabled,
+                imeAction = keyboardOptions.imeAction,
+                modifier = fieldModifier,
+            )
+        } else {
+            OutlinedTextField(
+                value = value ?: "",
+                label = { Text(title) },
+                enabled = enabled,
+                readOnly = readonly,
+                placeholder = { Text(hint) },
+                onValueChange = { value ->
+                    onChange(if (keyboardOptions.keyboardType == KeyboardType.Number) value.filter { it.isDigit() } else value)
+                },
+                keyboardOptions = keyboardOptions,
+                maxLines = 1,
+                singleLine = true,
+                modifier = fieldModifier,
+            )
+        }
         iconResource?.let { res ->
             Button(
                 shape = RoundedCornerShape(Theme.Sizes.SS),
