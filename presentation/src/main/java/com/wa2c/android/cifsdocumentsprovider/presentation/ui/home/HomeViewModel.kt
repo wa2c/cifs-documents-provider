@@ -1,8 +1,11 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ui.home
 
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.AppRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import javax.inject.Inject
 
@@ -23,6 +26,15 @@ class HomeViewModel @Inject constructor(
         runBlocking {
             // run blocking for drag animation
             appRepository.moveConnection(fromPosition, toPosition)
+        }
+    }
+
+    /**
+     * Send message
+     */
+    fun sendMessage(message: AppMessage) {
+        viewModelScope.launch {
+            appRepository.sendMessage(message)
         }
     }
 

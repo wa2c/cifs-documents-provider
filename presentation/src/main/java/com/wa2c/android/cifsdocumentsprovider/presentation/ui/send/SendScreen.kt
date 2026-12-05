@@ -21,7 +21,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -54,14 +53,11 @@ fun SendScreen(
     viewModel: SendViewModel = hiltViewModel(viewModelStoreOwner = LocalContext.current as ComponentActivity),
     onNavigateFinish: () -> Unit,
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-
     val sendDataList = viewModel.sendDataList.collectAsStateWithLifecycle().value
     val showCloseDialog = remember { mutableStateOf(false) }
     val confirmCount = sendDataList.count { it.state == SendDataState.CONFIRM }
 
     SendScreenContainer(
-        snackbarHostState = snackbarHostState,
         sendDataList = sendDataList,
         onClickCancel = { viewModel.onClickCancel(it) },
         onClickRetry = { viewModel.onClickRetry(it) },
@@ -115,7 +111,6 @@ fun SendScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SendScreenContainer(
-    snackbarHostState: SnackbarHostState,
     sendDataList: List<SendData>,
     onClickCancel: (SendData) -> Unit,
     onClickRetry: (SendData) -> Unit,
@@ -140,7 +135,7 @@ fun SendScreenContainer(
                 },
             )
         },
-        snackbarHost = { AppSnackbarHost(snackbarHostState) }
+        snackbarHost = { AppSnackbarHost() }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -270,7 +265,6 @@ private fun SendDataItem(
 private fun SendScreenPreview() {
     Theme.AppTheme {
         SendScreenContainer(
-            snackbarHostState = SnackbarHostState(),
             sendDataList = listOf(
                 SendData(
                     id = "1",

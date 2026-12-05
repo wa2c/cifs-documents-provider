@@ -14,22 +14,30 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.error
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.getText
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.type
 
+/**
+ * Snackbar host. Uses the shared snackbar host state by default.
+ */
 @Composable
-fun AppSnackbarHost(snackbarHostState: SnackbarHostState) = SnackbarHost(snackbarHostState) { data ->
+fun AppSnackbarHost(
+    snackbarHostState: SnackbarHostState = LocalSnackbarHostState.current,
+) = SnackbarHost(snackbarHostState) { data ->
     (data.visuals as? MessageSnackbarVisual)?.let {
-        AppSnackbar(message = it.popupMessage) { data.dismiss() }
+        AppSnackbar(message = it.appMessage) { data.dismiss() }
     } ?: run {
         Snackbar(snackbarData = data)
     }
 }
 
 @Composable
-private fun AppSnackbar(message: PopupMessage, onDismiss: () -> Unit) {
+private fun AppSnackbar(message: AppMessage, onDismiss: () -> Unit) {
     Snackbar(
         modifier = Modifier
             .clickable { onDismiss() }
@@ -43,16 +51,13 @@ private fun AppSnackbar(message: PopupMessage, onDismiss: () -> Unit) {
             ) {
                 MessageIcon(type = message.type)
             }
-            val text = when (message) {
-                is PopupMessage.Resource -> stringResource(id = message.res)
-                is PopupMessage.Text -> message.text
-            }
+            val text = message.getText()
             Column(
                 modifier = Modifier
                     .align(Alignment.CenterVertically)
             ) {
                 Text(
-                    text = text.toString(),
+                    text = text,
                     fontWeight = FontWeight.Bold,
                 )
                 // Error message

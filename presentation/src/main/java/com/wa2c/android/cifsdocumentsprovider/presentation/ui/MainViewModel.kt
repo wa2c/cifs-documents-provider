@@ -23,6 +23,9 @@ class MainViewModel @Inject constructor(
     private val sendRepository: SendRepository,
 ): ViewModel() {
 
+    /** Message */
+    val messageFlow = appRepository.messageFlow
+
     /** UI Theme */
     val uiThemeFlow = appRepository.uiTheme.data.stateIn(viewModelScope, SharingStarted.Eagerly, UiTheme.DEFAULT)
 

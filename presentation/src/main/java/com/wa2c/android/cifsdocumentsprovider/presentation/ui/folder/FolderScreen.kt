@@ -18,13 +18,9 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
@@ -33,21 +29,17 @@ import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
 import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageUri
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.AppSnackbarHost
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.BottomButton
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.DividerThin
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.LoadingIconButton
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.getAppTopAppBarColors
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showError
 
 /**
  * Folder Screen
@@ -55,18 +47,14 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showError
 @Composable
 fun FolderScreen(
     viewModel: FolderViewModel = hiltViewModel(),
-    lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
     onNavigateBack: () -> Unit,
     onNavigateSet: (StorageUri) -> Unit,
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val fileList = viewModel.fileList.collectAsStateWithLifecycle()
     val currentUri = viewModel.currentUri.collectAsStateWithLifecycle()
     val isLoading = viewModel.isLoading.collectAsStateWithLifecycle()
 
     FolderScreenContainer(
-        snackbarHostState = snackbarHostState,
         fileList = fileList.value,
         currentUri = currentUri.value,
         isLoading = isLoading.value,
@@ -76,12 +64,6 @@ fun FolderScreen(
         onClickUp = { viewModel.onUpFolder() },
         onClickSet = { viewModel.currentUri.value.let { onNavigateSet(it) } },
     )
-
-    LaunchedEffect(Unit) {
-        viewModel.result.collectIn(lifecycleOwner) {
-            scope.showError(snackbarHostState, it.exceptionOrNull())
-        }
-    }
 
     // Back button
     BackHandler { if (!viewModel.onUpFolder()) { onNavigateBack() } }
@@ -93,7 +75,6 @@ fun FolderScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun FolderScreenContainer(
-    snackbarHostState: SnackbarHostState,
     fileList: List<RemoteFile>,
     currentUri: StorageUri,
     isLoading: Boolean,
@@ -125,7 +106,7 @@ fun FolderScreenContainer(
                 },
             )
         },
-        snackbarHost = { AppSnackbarHost(snackbarHostState) }
+        snackbarHost = { AppSnackbarHost() }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -231,7 +212,6 @@ private fun FolderItem(
 private fun FolderScreenContainerPreview() {
     Theme.AppTheme {
         FolderScreenContainer(
-            snackbarHostState = SnackbarHostState(),
             fileList = listOf(
                 RemoteFile(
                     documentId = DocumentId.fromIdText(null)!!,

@@ -1,61 +1,38 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ui.common
 
-import android.os.Parcelable
-import androidx.annotation.StringRes
 import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.SnackbarVisuals
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.labelRes
-import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
-import kotlinx.parcelize.Parcelize
+import androidx.compose.runtime.staticCompositionLocalOf
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 
+/**
+ * Snackbar host state shared by all screens.
+ * Provided by MainActivity.
+ */
+val LocalSnackbarHostState = staticCompositionLocalOf { SnackbarHostState() }
+
+/**
+ * Snackbar visuals for AppMessage
+ */
 data class MessageSnackbarVisual(
     override val message: String,
     override val actionLabel: String?,
     override val duration: SnackbarDuration,
     override val withDismissAction: Boolean,
-    val popupMessage: PopupMessage,
+    val appMessage: AppMessage,
 ) : SnackbarVisuals {
     companion object {
-        fun create(popupMessage: PopupMessage): MessageSnackbarVisual {
+        fun create(appMessage: AppMessage): MessageSnackbarVisual {
             return MessageSnackbarVisual(
                 message = "",
                 actionLabel = null,
                 duration = SnackbarDuration.Short,
                 withDismissAction = false,
-                popupMessage = popupMessage,
+                appMessage = appMessage,
             )
         }
     }
-}
-
-
-/**
- * Message
- */
-sealed class PopupMessage : Parcelable {
-    /** Type */
-    abstract val type: PopupMessageType?
-
-    /** Error */
-    abstract val error: Throwable?
-
-    @Parcelize
-    data class Text(
-        /** Text */
-        val text: CharSequence,
-        override val type: PopupMessageType?,
-        override val error: Throwable? = null,
-    ) : PopupMessage()
-
-    @Parcelize
-    data class Resource(
-        /** Text */
-        @param:StringRes val res: Int,
-        override val type: PopupMessageType?,
-        override val error: Throwable? = null,
-    ) : PopupMessage()
 }
 
 /**
@@ -72,49 +49,10 @@ enum class PopupMessageType {
     Error,
 }
 
-fun CoroutineScope.showPopup(
-    snackbarHostState: SnackbarHostState,
-    text: String,
-    type: PopupMessageType? = null,
-    error: Throwable? = null,
-) {
-    launch {
-        snackbarHostState.currentSnackbarData?.dismiss()
-        val visual = MessageSnackbarVisual.create(
-            popupMessage = PopupMessage.Text(
-                text = text,
-                type = type,
-                error = error,
-            )
-        )
-        snackbarHostState.showSnackbar(visual)
-    }
-}
-
-fun CoroutineScope.showPopup(
-    snackbarHostState: SnackbarHostState,
-    @StringRes stringRes: Int,
-    type: PopupMessageType? = null,
-    error: Throwable? = null,
-) {
-    launch {
-        snackbarHostState.currentSnackbarData?.dismiss()
-        val visual = MessageSnackbarVisual.create(
-            popupMessage = PopupMessage.Resource(
-                res = stringRes,
-                type = type,
-                error = error,
-            )
-        )
-        snackbarHostState.showSnackbar(visual)
-    }
-}
-
-fun CoroutineScope.showError(
-    snackbarHostState: SnackbarHostState,
-    error: Throwable? = null,
-    @StringRes stringRes: Int? = null,
-) {
-    val labelRes = stringRes ?: error.labelRes
-    showPopup(snackbarHostState, labelRes, PopupMessageType.Error, error)
+/**
+ * Show message on snackbar. The current snackbar is dismissed.
+ */
+suspend fun SnackbarHostState.showMessage(message: AppMessage) {
+    currentSnackbarData?.dismiss()
+    showSnackbar(MessageSnackbarVisual.create(message))
 }

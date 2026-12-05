@@ -3,13 +3,12 @@ package com.wa2c.android.cifsdocumentsprovider.presentation.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wa2c.android.cifsdocumentsprovider.common.values.ImportOption
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.KnownHost
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.AppRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -22,12 +21,6 @@ import javax.inject.Inject
 class SettingsViewModel @Inject constructor(
     private val appRepository: AppRepository,
 ): ViewModel() {
-
-    private val _exportResult = MutableSharedFlow<Result<Int>>()
-    val exportResult = _exportResult.asSharedFlow()
-
-    private val _importResult = MutableSharedFlow<Result<Int>>()
-    val importResult = _importResult.asSharedFlow()
 
     val connectionListFlow = appRepository.connectionListFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(), emptyList())
@@ -85,9 +78,9 @@ class SettingsViewModel @Inject constructor(
             runCatching {
                 appRepository.exportSettings(uriText, password, checkedId)
             }.onSuccess {
-                _exportResult.emit(Result.success(it))
+                appRepository.sendMessage(AppMessage.SettingsExported(it))
             }.onFailure { e ->
-                _exportResult.emit(Result.failure(e))
+                appRepository.sendMessage(AppMessage.Error(e))
             }
         }
     }
@@ -100,10 +93,19 @@ class SettingsViewModel @Inject constructor(
             runCatching {
                 appRepository.importSettings(uriText, password, importOption)
             }.onSuccess {
-                _importResult.emit(Result.success(it))
+                appRepository.sendMessage(AppMessage.SettingsImported(it))
             }.onFailure { e ->
-                _importResult.emit(Result.failure(e))
+                appRepository.sendMessage(AppMessage.Error(e))
             }
+        }
+    }
+
+    /**
+     * Send message
+     */
+    fun sendMessage(message: AppMessage) {
+        viewModelScope.launch {
+            appRepository.sendMessage(message)
         }
     }
 

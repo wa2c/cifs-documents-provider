@@ -27,7 +27,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -64,6 +63,7 @@ import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
 import com.wa2c.android.cifsdocumentsprovider.common.values.ThumbnailType
 import com.wa2c.android.cifsdocumentsprovider.common.values.URI_AUTHORITY
 import com.wa2c.android.cifsdocumentsprovider.common.values.URI_START
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.ConnectionResult
 import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnection
@@ -72,7 +72,6 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.R
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.KeyInputType
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.labelRes
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.messageRes
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.messageType
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.AppSnackbarHost
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.BottomButton
@@ -81,12 +80,9 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.DialogButto
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.LoadingBox
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.MessageIcon
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.OptionItem
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.PopupMessageType
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.collectAsMutableState
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.getAppTopAppBarColors
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showError
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showPopup
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputCheck
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputMultiSelect
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputOption
@@ -109,7 +105,6 @@ fun EditScreen(
     onNavigateSelectFolder: (RemoteConnection) -> Unit,
 ) {
     val context: Context = LocalContext.current
-    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val clipboardManager = LocalClipboard.current
     var showDeleteDialog by remember { mutableStateOf(false) }
@@ -132,7 +127,6 @@ fun EditScreen(
     selectedUri?.let { viewModel.remoteConnection.value = viewModel.remoteConnection.value.copy(folder = it.path) }
 
     EditScreenContainer(
-        snackbarHostState = snackbarHostState,
         isNew = viewModel.isNew,
         isBusy = viewModel.isBusy.collectAsStateWithLifecycle().value,
         connectionState = viewModel.remoteConnection.collectAsMutableState(),
@@ -167,11 +161,7 @@ fun EditScreen(
         onCopyToClipboard = { text ->
             scope.launch {
                 clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText("text", text)))
-                showPopup(
-                    snackbarHostState = snackbarHostState,
-                    stringRes = R.string.general_copy_clipboard_message,
-                    type = PopupMessageType.Success,
-                )
+                viewModel.sendMessage(AppMessage.CopiedToClipboard)
             }
         },
         onClickSave = { viewModel.onClickSave() },
@@ -270,44 +260,23 @@ fun EditScreen(
             if (result?.cause is StorageException.Security.UnknownHost) {
                 showKnownHostDialog = true
             }
-            result?.let {
-                scope.showPopup(
-                    snackbarHostState = snackbarHostState,
-                    stringRes = it.messageRes,
-                    type = it.messageType,
-                    error = it.cause
-                )
-            }
         }
 
         viewModel.navigateSearchHost.collectIn(lifecycleOwner) { connectionId ->
             onNavigateSearchHost(connectionId)
         }
 
-        viewModel.navigateSelectFolder.collectIn(lifecycleOwner) { result ->
-            if (result.isSuccess) {
-                result.getOrNull()?.let { onNavigateSelectFolder(it) }
-            } else {
-                scope.showError(snackbarHostState, result.exceptionOrNull())
-            }
+        viewModel.navigateSelectFolder.collectIn(lifecycleOwner) { connection ->
+            onNavigateSelectFolder(connection)
         }
 
-        viewModel.result.collectIn(lifecycleOwner) { result ->
-            if (result.isSuccess) {
-                onNavigateBack()
-            } else {
-                scope.showError(snackbarHostState, result.exceptionOrNull())
-            }
+        viewModel.navigateBack.collectIn(lifecycleOwner) {
+            onNavigateBack()
         }
 
-        viewModel.keyCheckResult.collectIn(lifecycleOwner) { result ->
-            if (result.isSuccess) {
-                if (!viewModel.remoteConnection.value.keyData.isNullOrEmpty()) {
-                    showKeyImportWarningDialog = true
-                }
-                scope.showPopup(snackbarHostState, R.string.edit_check_key_ok_messaged, PopupMessageType.Success)
-            } else {
-                scope.showError(snackbarHostState,  result.exceptionOrNull())
+        viewModel.keyChecked.collectIn(lifecycleOwner) {
+            if (!viewModel.remoteConnection.value.keyData.isNullOrEmpty()) {
+                showKeyImportWarningDialog = true
             }
         }
 
@@ -325,7 +294,6 @@ fun EditScreen(
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalComposeUiApi::class)
 @Composable
 private fun EditScreenContainer(
-    snackbarHostState: SnackbarHostState,
     isNew: Boolean,
     isBusy: Boolean,
     connectionState: MutableState<RemoteConnection>,
@@ -393,7 +361,7 @@ private fun EditScreenContainer(
                 },
             )
         },
-        snackbarHost = { AppSnackbarHost(snackbarHostState) }
+        snackbarHost = { AppSnackbarHost() }
     ) { paddingValues ->
         if (connectionState.value.isInvalid) {
             return@Scaffold
@@ -797,7 +765,6 @@ private fun EditScreenContainer(
 private fun EditScreenPreview() {
     Theme.AppTheme {
         EditScreenContainer(
-            snackbarHostState = SnackbarHostState(),
             isNew = true,
             isBusy = false,
             connectionResult = null,

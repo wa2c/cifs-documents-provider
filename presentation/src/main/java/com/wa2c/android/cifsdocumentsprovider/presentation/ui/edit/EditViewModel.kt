@@ -7,8 +7,10 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wa2c.android.cifsdocumentsprovider.common.exception.EditException
 import com.wa2c.android.cifsdocumentsprovider.common.utils.generateUUID
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.ConnectionResult
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnection
+import com.wa2c.android.cifsdocumentsprovider.domain.repository.AppRepository
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.EditRepository
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.EditScreenParamHost
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.EditScreenParamId
@@ -31,6 +33,7 @@ import javax.inject.Inject
 class EditViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val editRepository: EditRepository,
+    private val appRepository: AppRepository,
 ) : ViewModel() {
 
     private val paramId: String? = savedStateHandle[EditScreenParamId]
@@ -65,11 +68,11 @@ class EditViewModel @Inject constructor(
     private val _navigateSearchHost = MutableSharedFlow<String>()
     val navigateSearchHost = _navigateSearchHost.asSharedFlow()
 
-    private val _navigateSelectFolder = MutableSharedFlow<Result<RemoteConnection>>()
+    private val _navigateSelectFolder = MutableSharedFlow<RemoteConnection>()
     val navigateSelectFolder = _navigateSelectFolder.asSharedFlow()
 
-    private val _result = MutableSharedFlow<Result<Unit>>()
-    val result = _result.asSharedFlow()
+    private val _navigateBack = MutableSharedFlow<Unit>()
+    val navigateBack = _navigateBack.asSharedFlow()
 
     private val _isBusy = MutableStateFlow(false)
     val isBusy = _isBusy.asStateFlow()
@@ -88,12 +91,44 @@ class EditViewModel @Inject constructor(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(), null)
 
-    private val _keyCheckResult = MutableSharedFlow<Result<Unit>>()
-    val keyCheckResult = _keyCheckResult.asSharedFlow()
+    private val _keyChecked = MutableSharedFlow<Unit>()
+    val keyChecked = _keyChecked.asSharedFlow()
 
     // first: grant permission uri / second: revoke permission uri
     private val _updatePermission = MutableSharedFlow<Pair<Uri?, Uri?>>()
     val updatePermission = _updatePermission.asSharedFlow()
+
+    /**
+     * Send message
+     */
+    fun sendMessage(message: AppMessage) {
+        viewModelScope.launch {
+            appRepository.sendMessage(message)
+        }
+    }
+
+    /**
+     * Set connection result and notify message.
+     */
+    private suspend fun setConnectionResult(result: ConnectionResult) {
+        _connectionResult.emit(result)
+        appRepository.sendMessage(AppMessage.ConnectionChecked(result))
+    }
+
+    /**
+     * Notify key check result.
+     */
+    private suspend fun notifyKeyCheckResult(result: Result<Unit>) {
+        result.fold(
+            onSuccess = {
+                _keyChecked.emit(Unit)
+                appRepository.sendMessage(AppMessage.KeyChecked)
+            },
+            onFailure = {
+                appRepository.sendMessage(AppMessage.Error(it))
+            },
+        )
+    }
 
     /**
      * Check connection
@@ -108,8 +143,8 @@ class EditViewModel @Inject constructor(
                 }
                 editRepository.checkConnection(remoteConnection.value)
             }.fold(
-                onSuccess = { _connectionResult.emit(it) },
-                onFailure = { _connectionResult.emit(ConnectionResult.Failure(it)) }
+                onSuccess = { setConnectionResult(it) },
+                onFailure = { setConnectionResult(ConnectionResult.Failure(it)) }
             ).also {
                 _isBusy.emit(false)
             }
@@ -133,12 +168,12 @@ class EditViewModel @Inject constructor(
                 val result = editRepository.checkConnection(folderConnection)
                 if (result !is ConnectionResult.Failure) {
                     editRepository.saveTemporaryConnection(folderConnection)
-                    _navigateSelectFolder.emit(Result.success(folderConnection))
+                    _navigateSelectFolder.emit(folderConnection)
                 } else {
-                    _connectionResult.emit(result)
+                    setConnectionResult(result)
                 }
             }.onFailure {
-                _connectionResult.emit(ConnectionResult.Failure(cause = it))
+                setConnectionResult(ConnectionResult.Failure(cause = it))
             }.also {
                 _isBusy.emit(false)
             }
@@ -154,10 +189,10 @@ class EditViewModel @Inject constructor(
             runCatching {
                 editRepository.deleteConnection(currentId)
             }.onSuccess {
-                _result.emit(Result.success(Unit))
+                _navigateBack.emit(Unit)
                 _isBusy.emit(false)
             }.onFailure {
-                _result.emit(Result.failure(it))
+                appRepository.sendMessage(AppMessage.Error(it))
                 _isBusy.emit(false)
             }
         }
@@ -190,9 +225,9 @@ class EditViewModel @Inject constructor(
                     initConnection = con
                 }
             }.onSuccess {
-                _result.emit(Result.success(Unit))
+                _navigateBack.emit(Unit)
             }.onFailure {
-                _result.emit(Result.failure(it))
+                appRepository.sendMessage(AppMessage.Error(it))
             }.also {
                 _isBusy.emit(false)
             }
@@ -209,9 +244,9 @@ class EditViewModel @Inject constructor(
                 editRepository.loadKeyFile(uri.toString()) // check key
             }.onSuccess {
                 remoteConnection.emit(remoteConnection.value.copy(keyFileUri = uri.toString(), keyData = null))
-                _keyCheckResult.emit(Result.success(Unit))
+                notifyKeyCheckResult(Result.success(Unit))
             }.onFailure {
-                _keyCheckResult.emit(Result.failure(it))
+                notifyKeyCheckResult(Result.failure(it))
             }.also {
                 _isBusy.emit(false)
             }
@@ -228,9 +263,9 @@ class EditViewModel @Inject constructor(
                 editRepository.loadKeyFile(uri.toString())
             }.onSuccess {
                 remoteConnection.emit(remoteConnection.value.copy(keyFileUri = null, keyData = it))
-                _keyCheckResult.emit(Result.success(Unit))
+                notifyKeyCheckResult(Result.success(Unit))
             }.onFailure {
-                _keyCheckResult.emit(Result.failure(it))
+                notifyKeyCheckResult(Result.failure(it))
             }.also {
                 _isBusy.emit(false)
             }
@@ -247,9 +282,9 @@ class EditViewModel @Inject constructor(
                 editRepository.checkKey(key)
             }.onSuccess {
                 remoteConnection.emit(remoteConnection.value.copy(keyFileUri = null, keyData = key))
-                _keyCheckResult.emit(Result.success(Unit))
+                notifyKeyCheckResult(Result.success(Unit))
             }.onFailure {
-                _keyCheckResult.emit(Result.failure(it))
+                notifyKeyCheckResult(Result.failure(it))
             }.also {
                 _isBusy.emit(false)
             }

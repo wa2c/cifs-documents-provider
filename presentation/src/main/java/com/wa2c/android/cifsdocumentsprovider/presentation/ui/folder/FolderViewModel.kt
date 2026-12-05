@@ -2,14 +2,14 @@ package com.wa2c.android.cifsdocumentsprovider.presentation.ui.folder
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnection
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
 import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageUri
+import com.wa2c.android.cifsdocumentsprovider.domain.repository.AppRepository
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.EditRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -20,7 +20,8 @@ import javax.inject.Inject
  */
 @HiltViewModel
 class FolderViewModel @Inject constructor(
-    private val editRepository: EditRepository
+    private val editRepository: EditRepository,
+    private val appRepository: AppRepository,
 ): ViewModel() {
 
     private val temporaryConnection: RemoteConnection by lazy {
@@ -34,9 +35,6 @@ class FolderViewModel @Inject constructor(
 
     private val _fileList = MutableStateFlow<List<RemoteFile>>(emptyList())
     val fileList: StateFlow<List<RemoteFile>> = _fileList
-
-    private val _result = MutableSharedFlow<Result<Unit>>()
-    val result: SharedFlow<Result<Unit>> = _result
 
     private val _isLoading =  MutableStateFlow<Boolean>(false)
     val isLoading: StateFlow<Boolean> = _isLoading
@@ -90,7 +88,7 @@ class FolderViewModel @Inject constructor(
             _fileList.emit(list.filter { it.isDirectory }.sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.name }))
         }.onFailure {
             _fileList.emit(emptyList())
-            _result.emit(Result.failure(it))
+            appRepository.sendMessage(AppMessage.Error(it))
         }.also {
             _currentUri.emit(uri)
             _isLoading.emit(false)

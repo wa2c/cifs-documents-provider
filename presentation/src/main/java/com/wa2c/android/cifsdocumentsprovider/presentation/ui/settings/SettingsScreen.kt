@@ -13,7 +13,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -31,7 +30,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.ClipEntry
 import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -44,6 +42,7 @@ import com.mikepenz.aboutlibraries.ui.compose.android.produceLibraries
 import com.mikepenz.aboutlibraries.ui.compose.m3.LibrariesContainer
 import com.wa2c.android.cifsdocumentsprovider.common.values.OPEN_FILE_LIMIT_DEFAULT
 import com.wa2c.android.cifsdocumentsprovider.common.values.UiTheme
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.KnownHost
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnection
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
@@ -52,12 +51,9 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.mode
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.AppSnackbarHost
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.MutableStateAdapter
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.PopupMessageType
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.collectForSettings
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.getAppTopAppBarColors
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showError
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showPopup
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.settings.components.SettingsKnownHostList
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.settings.components.SettingsList
 import kotlinx.coroutines.launch
@@ -72,14 +68,11 @@ fun SettingsScreen(
     onTransitEdit: (RemoteConnection) -> Unit,
     onNavigateBack: () -> Unit,
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
-    val resources = LocalResources.current
     val clipboardManager = LocalClipboard.current
 
     SettingsScreenContainer(
-        snackbarHostState = snackbarHostState,
         theme =  viewModel.uiTheme.collectForSettings(scope),
         language =  remember {
             MutableStateAdapter(
@@ -94,11 +87,7 @@ fun SettingsScreen(
         onCopyToClipboard = { text ->
             scope.launch {
                 clipboardManager.setClipEntry(ClipEntry(ClipData.newPlainText("text", text)))
-                showPopup(
-                    snackbarHostState = snackbarHostState,
-                    stringRes = R.string.general_copy_clipboard_message,
-                    type = PopupMessageType.Success,
-                )
+                viewModel.sendMessage(AppMessage.CopiedToClipboard)
             }
         },
         onDeleteKnownHost = viewModel::deleteKnownHost,
@@ -107,7 +96,7 @@ fun SettingsScreen(
             try {
                 context.startActivity(intent)
             } catch (e: Exception) {
-                scope.showError(snackbarHostState, e)
+                viewModel.sendMessage(AppMessage.Error(e))
             }
         },
         onClickBack = {
@@ -123,27 +112,6 @@ fun SettingsScreen(
         viewModel.uiTheme.data.collectIn(lifecycleOwner) {
             AppCompatDelegate.setDefaultNightMode(it.mode)
         }
-
-        viewModel.exportResult.collectIn(lifecycleOwner) { result ->
-            if (result.isSuccess) {
-                result.getOrNull()?.let {
-                    val message = resources.getString(R.string.settings_transfer_export_message, it)
-                    scope.showPopup(snackbarHostState, message, PopupMessageType.Success)
-                }
-            } else {
-                scope.showError(snackbarHostState, result.exceptionOrNull())
-            }
-        }
-        viewModel.importResult.collectIn(lifecycleOwner) { result ->
-            if (result.isSuccess) {
-                result.getOrNull()?.let {
-                    val message = resources.getString(R.string.settings_transfer_import_message, it)
-                    scope.showPopup(snackbarHostState, message, PopupMessageType.Success)
-                }
-            } else {
-                scope.showError(snackbarHostState, result.exceptionOrNull())
-            }
-        }
     }
 
 }
@@ -154,7 +122,6 @@ fun SettingsScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun SettingsScreenContainer(
-    snackbarHostState: SnackbarHostState,
     theme: MutableState<UiTheme>,
     language: MutableState<Language>,
     openFileLimit: MutableState<Int>,
@@ -193,7 +160,7 @@ private fun SettingsScreenContainer(
                 }
             )
         },
-        snackbarHost = { AppSnackbarHost(snackbarHostState) }
+        snackbarHost = { AppSnackbarHost() }
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -256,7 +223,6 @@ private fun SettingsScreenContainer(
 private fun SettingsScreenContainerPreview() {
     Theme.AppTheme {
         SettingsScreenContainer(
-            snackbarHostState = remember { SnackbarHostState() },
             theme = remember { mutableStateOf(UiTheme.DEFAULT) },
             language = remember { mutableStateOf(Language.default) },
             openFileLimit = remember { mutableIntStateOf(OPEN_FILE_LIMIT_DEFAULT) },

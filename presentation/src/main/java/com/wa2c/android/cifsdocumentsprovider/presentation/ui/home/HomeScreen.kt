@@ -22,12 +22,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
@@ -42,16 +39,14 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnectionIndex
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.labelRes
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.AppSnackbarHost
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.DividerThin
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.PopupMessageType
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.getAppTopAppBarColors
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showError
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showPopup
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -66,8 +61,6 @@ fun HomeScreen(
     onNavigateEdit: (RemoteConnectionIndex?) -> Unit,
     onNavigateHost: () -> Unit,
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val fileOpenLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
         logD(uris)
         onOpenFile(uris)
@@ -75,21 +68,16 @@ fun HomeScreen(
     val connectionList = viewModel.connectionListFlow.collectAsStateWithLifecycle(emptyList())
 
     HomeScreenContainer(
-        snackbarHostState = snackbarHostState,
         connectionList = connectionList.value,
         onClickMenuOpenFile = {
             if (connectionList.value.isNotEmpty()) {
                 try {
                     fileOpenLauncher.launch(arrayOf("*/*"))
                 } catch (e: Exception) {
-                    scope.showError(snackbarHostState, e)
+                    viewModel.sendMessage(AppMessage.Error(e))
                 }
             } else {
-                scope.showPopup(
-                    snackbarHostState = snackbarHostState,
-                    stringRes = R.string.home_open_file_ng_message,
-                    type = PopupMessageType.Warning,
-                )
+                viewModel.sendMessage(AppMessage.OpenFileNoConnection)
             }
         },
         onClickMenuSettings = { onNavigateSettings() },
@@ -106,7 +94,6 @@ fun HomeScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HomeScreenContainer(
-    snackbarHostState: SnackbarHostState,
     connectionList: List<RemoteConnectionIndex>,
     onClickMenuOpenFile: () -> Unit,
     onClickMenuSettings: () -> Unit,
@@ -160,7 +147,7 @@ fun HomeScreenContainer(
                 showBackgroundEffect = false,
             )
         },
-        snackbarHost = { AppSnackbarHost(snackbarHostState) }
+        snackbarHost = { AppSnackbarHost() }
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -267,7 +254,6 @@ private fun ConnectionItem(
 private fun HomeScreenContainerPreview() {
     Theme.AppTheme {
         HomeScreenContainer(
-            snackbarHostState = SnackbarHostState(),
             connectionList = listOf(
                 RemoteConnectionIndex(
                     id = "",

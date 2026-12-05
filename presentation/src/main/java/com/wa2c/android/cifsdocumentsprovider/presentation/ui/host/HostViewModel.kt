@@ -4,13 +4,13 @@ import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wa2c.android.cifsdocumentsprovider.common.values.HostSortType
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.HostData
+import com.wa2c.android.cifsdocumentsprovider.domain.repository.AppRepository
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.HostRepository
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.HostScreenParamId
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.first
@@ -26,6 +26,7 @@ import javax.inject.Inject
 class HostViewModel @Inject constructor(
     private val savedStateHandle: SavedStateHandle,
     private val hostRepository: HostRepository,
+    private val appRepository: AppRepository,
 ): ViewModel() {
 
     private val paramId: String? = savedStateHandle[HostScreenParamId]
@@ -39,9 +40,6 @@ class HostViewModel @Inject constructor(
 
     private val _hostDataList = MutableStateFlow<List<HostData>>(mutableListOf())
     val hostDataList = _hostDataList.asStateFlow()
-
-    private val _result = MutableSharedFlow<Result<Unit>>()
-    val result: SharedFlow<Result<Unit>> = _result
 
     /** True if the initial discovery has been requested */
     var isDiscoveryRequested = false
@@ -78,6 +76,15 @@ class HostViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Send message
+     */
+    fun sendMessage(message: AppMessage) {
+        viewModelScope.launch {
+            appRepository.sendMessage(message)
+        }
+    }
+
     fun discovery() {
         viewModelScope.launch {
             runCatching {
@@ -87,7 +94,7 @@ class HostViewModel @Inject constructor(
                 hostRepository.startDiscovery()
             }.onFailure {
                 hostRepository.stopDiscovery()
-                _result.emit(Result.failure(it))
+                appRepository.sendMessage(AppMessage.Error(it))
                 _isLoading.emit(false)
             }
         }

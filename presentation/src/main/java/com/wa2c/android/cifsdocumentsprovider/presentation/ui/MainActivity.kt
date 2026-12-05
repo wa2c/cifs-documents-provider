@@ -10,12 +10,16 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.app.ActivityCompat
 import androidx.core.util.Consumer
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.rememberNavController
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
@@ -26,10 +30,13 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.getStorageId
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.localNetworkPermission
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.mode
+import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.LocalSnackbarHostState
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.isDark
+import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showMessage
 import com.wa2c.android.cifsdocumentsprovider.presentation.worker.SendWorker
 import dagger.hilt.android.AndroidEntryPoint
+import kotlinx.coroutines.launch
 
 /**
  * Main Activity
@@ -72,28 +79,39 @@ class MainActivity : AppCompatActivity() {
                 }
             }
 
+            val snackbarHostState = remember { SnackbarHostState() }
+
             @Suppress("DEPRECATION")
             window.statusBarColor = Theme.Colors.StatusBackground.toArgb()
 
-            Theme.AppTheme(
-                darkTheme = mainViewModel.uiThemeFlow.collectAsStateWithLifecycle().value.isDark()
-            ) {
-                val showSendScreen = mainViewModel.showSend.collectAsStateWithLifecycle(initialValue = false)
+            CompositionLocalProvider(LocalSnackbarHostState provides snackbarHostState) {
+                Theme.AppTheme(
+                    darkTheme = mainViewModel.uiThemeFlow.collectAsStateWithLifecycle().value.isDark()
+                ) {
+                    val showSendScreen = mainViewModel.showSend.collectAsStateWithLifecycle(initialValue = false)
 
-                MainNavHost(
-                    navController = navController,
-                    showSendScreen = showSendScreen.value,
-                    onSendUri = { uris, uri -> mainViewModel.sendUri(uris, uri) },
-                    onOpenFile = { startApp(it) },
-                    onCloseApp = {
-                        mainViewModel.clearUri()
-                        workManager.cancelUniqueWork(SendWorker.WORKER_NAME)
-                        finishAffinity()
-                    }
-                )
+                    MainNavHost(
+                        navController = navController,
+                        showSendScreen = showSendScreen.value,
+                        onSendUri = { uris, uri -> mainViewModel.sendUri(uris, uri) },
+                        onOpenFile = { startApp(it) },
+                        onCloseApp = {
+                            mainViewModel.clearUri()
+                            workManager.cancelUniqueWork(SendWorker.WORKER_NAME)
+                            finishAffinity()
+                        }
+                    )
+                }
             }
 
             LaunchedEffect(null) {
+                // Show message
+                mainViewModel.messageFlow.collectIn(this@MainActivity) { message ->
+                    lifecycleScope.launch {
+                        snackbarHostState.showMessage(message)
+                    }
+                }
+
                 // Start send worker
                 mainViewModel.sendDataList.collectIn(this@MainActivity) { list ->
                     if (list.isEmpty()) {

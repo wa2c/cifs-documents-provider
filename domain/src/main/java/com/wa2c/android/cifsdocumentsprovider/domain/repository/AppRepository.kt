@@ -14,10 +14,14 @@ import com.wa2c.android.cifsdocumentsprovider.domain.IoDispatcher
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toDataModel
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toDomainModel
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toIndexModel
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.KnownHost
 import com.wa2c.android.cifsdocumentsprovider.domain.model.SettingsModel
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.channels.Channel
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
@@ -34,6 +38,19 @@ class AppRepository @Inject internal constructor(
     private val connectionIO: ConnectionIO,
     @IoDispatcher private val dispatcher: CoroutineDispatcher,
 ) {
+    /** Message channel (buffered until the receiver collects) */
+    private val messageChannel = Channel<AppMessage>(Channel.BUFFERED)
+
+    /** Message flow */
+    val messageFlow: Flow<AppMessage> = messageChannel.receiveAsFlow()
+
+    /**
+     * Send message
+     */
+    suspend fun sendMessage(message: AppMessage) {
+        messageChannel.send(message)
+    }
+
     /** Connection flow */
     val connectionListFlow = connectionSettingDao.getList().map { list ->
         list.map { it.toIndexModel() }

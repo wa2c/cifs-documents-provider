@@ -18,7 +18,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -26,7 +25,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -35,13 +33,11 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
-import androidx.lifecycle.LifecycleOwner
-import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.wa2c.android.cifsdocumentsprovider.common.values.HostSortType
+import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.HostData
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
-import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.isLocalNetworkPermissionGranted
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.localNetworkPermission
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.labelRes
@@ -54,7 +50,6 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.LoadingIcon
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.SingleChoiceDialog
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.getAppTopAppBarColors
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showError
 
 /**
  * Host Screen
@@ -62,13 +57,10 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showError
 @Composable
 fun HostScreen(
     viewModel: HostViewModel = hiltViewModel(),
-    lifecycleOwner: LifecycleOwner = LocalLifecycleOwner.current,
     onNavigateBack: () -> Unit,
     onSelectItem: (host: String) -> Unit,
     onSetManually: () -> Unit,
 ) {
-    val snackbarHostState = remember { SnackbarHostState() }
-    val scope = rememberCoroutineScope()
     val showSortDialog = remember { mutableStateOf(false) }
     val selectedHost = remember { mutableStateOf<HostData?>(null) }
     val isLoading = viewModel.isLoading.collectAsStateWithLifecycle()
@@ -81,7 +73,7 @@ fun HostScreen(
         if (isGranted) {
             viewModel.discovery()
         } else {
-            scope.showError(snackbarHostState, stringRes = R.string.host_local_network_permission_denied)
+            viewModel.sendMessage(AppMessage.LocalNetworkPermissionDenied)
         }
     }
     val startDiscovery: () -> Unit = {
@@ -94,7 +86,6 @@ fun HostScreen(
     }
 
     HostScreenContainer(
-        snackbarHostState = snackbarHostState,
         isInit = viewModel.isInit,
         isLoading = isLoading.value,
         hostList = connectionList.value,
@@ -159,12 +150,6 @@ fun HostScreen(
             startDiscovery()
         }
     }
-
-    LaunchedEffect(Unit) {
-        viewModel.result.collectIn(lifecycleOwner) {
-            scope.showError(snackbarHostState, it.exceptionOrNull())
-        }
-    }
 }
 
 /**
@@ -173,7 +158,6 @@ fun HostScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun HostScreenContainer(
-    snackbarHostState: SnackbarHostState,
     isInit: Boolean,
     isLoading: Boolean,
     hostList: List<HostData>,
@@ -213,7 +197,7 @@ fun HostScreenContainer(
                 },
             )
         },
-        snackbarHost = { AppSnackbarHost(snackbarHostState) }
+        snackbarHost = { AppSnackbarHost() }
     ) { paddingValues ->
         Column(
             modifier = Modifier
@@ -307,7 +291,6 @@ private fun HostItem(
 private fun FolderScreenPreview() {
     Theme.AppTheme {
         HostScreenContainer(
-            snackbarHostState = SnackbarHostState(),
             isLoading = false,
             hostList = listOf(
                 HostData(
