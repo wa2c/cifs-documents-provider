@@ -2,9 +2,9 @@ package com.wa2c.android.cifsdocumentsprovider.presentation.ext
 
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
+import com.wa2c.android.cifsdocumentsprovider.common.values.PopupMessageType
 import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.PopupMessageType
 
 /** Message type */
 val AppMessage.type: PopupMessageType

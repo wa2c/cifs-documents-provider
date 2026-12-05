@@ -31,9 +31,9 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ext.getStorageId
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.localNetworkPermission
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.mode
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.LocalSnackbarHostState
+import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.MessageSnackbarVisual
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.isDark
-import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.showMessage
 import com.wa2c.android.cifsdocumentsprovider.presentation.worker.SendWorker
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.launch
@@ -108,7 +108,8 @@ class MainActivity : AppCompatActivity() {
                 // Show message
                 mainViewModel.messageFlow.collectIn(this@MainActivity) { message ->
                     lifecycleScope.launch {
-                        snackbarHostState.showMessage(message)
+                        snackbarHostState.currentSnackbarData?.dismiss()
+                        snackbarHostState.showSnackbar(MessageSnackbarVisual.create(message))
                     }
                 }
 

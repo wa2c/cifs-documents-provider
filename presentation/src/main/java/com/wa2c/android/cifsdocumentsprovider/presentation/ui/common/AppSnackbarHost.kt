@@ -7,20 +7,54 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Snackbar
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarVisuals
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.font.FontWeight
+import com.wa2c.android.cifsdocumentsprovider.common.values.PopupMessageType
 import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.error
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.getText
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.type
+
+
+/**
+ * Snackbar host state shared by all screens.
+ * Provided by MainActivity.
+ */
+val LocalSnackbarHostState = staticCompositionLocalOf { SnackbarHostState() }
+
+/**
+ * Snackbar visuals for AppMessage
+ */
+data class MessageSnackbarVisual(
+    override val message: String,
+    override val actionLabel: String?,
+    override val duration: SnackbarDuration,
+    override val withDismissAction: Boolean,
+    val appMessage: AppMessage,
+) : SnackbarVisuals {
+    companion object {
+        fun create(appMessage: AppMessage): MessageSnackbarVisual {
+            return MessageSnackbarVisual(
+                message = "",
+                actionLabel = null,
+                duration = SnackbarDuration.Short,
+                withDismissAction = false,
+                appMessage = appMessage,
+            )
+        }
+    }
+}
 
 /**
  * Snackbar host. Uses the shared snackbar host state by default.
