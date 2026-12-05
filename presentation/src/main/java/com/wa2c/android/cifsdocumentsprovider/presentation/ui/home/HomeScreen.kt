@@ -10,6 +10,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -127,26 +128,6 @@ fun HomeScreenContainer(
                 }
             )
         },
-        floatingActionButton = {
-            MultiFloatingActionButton(
-                icon = ImageVector.vectorResource(id = R.drawable.ic_add_folder),
-                items = arrayListOf(
-                    FabItem(
-                        icon = painterResource(id = R.drawable.ic_edit),
-                        label = stringResource(id = R.string.home_add_connection_input),
-                        onFabItemClicked = onClickAddItem
-                    ),
-                    FabItem(
-                        icon =  painterResource(id = R.drawable.ic_search),
-                        label = stringResource(id = R.string.home_add_connection_search),
-                        onFabItemClicked = onClickSearchItem
-                    ),
-                ),
-                shape = CircleShape,
-                containerColor = MaterialTheme.colorScheme.primary,
-                showBackgroundEffect = false,
-            )
-        },
         snackbarHost = { AppSnackbarHost() }
     ) { paddingValues ->
         Box(
@@ -159,6 +140,34 @@ fun HomeScreenContainer(
                 onClickItem = onClickItem,
                 onDragAndDrop = onDragAndDrop,
             )
+
+            // FAB is placed in the content (not the Scaffold's FAB slot), because MultiFloatingActionButton
+            // fills the screen and pushes the snackbar out of the screen when placed in the FAB slot.
+            // The snackbar is drawn over the FAB.
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(Theme.Sizes.M)
+            ) {
+                MultiFloatingActionButton(
+                    icon = ImageVector.vectorResource(id = R.drawable.ic_add_folder),
+                    items = arrayListOf(
+                        FabItem(
+                            icon = painterResource(id = R.drawable.ic_edit),
+                            label = stringResource(id = R.string.home_add_connection_input),
+                            onFabItemClicked = onClickAddItem
+                        ),
+                        FabItem(
+                            icon =  painterResource(id = R.drawable.ic_search),
+                            label = stringResource(id = R.string.home_add_connection_search),
+                            onFabItemClicked = onClickSearchItem
+                        ),
+                    ),
+                    shape = CircleShape,
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    showBackgroundEffect = false,
+                )
+            }
         }
     }
 }

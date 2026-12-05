@@ -61,8 +61,9 @@ data class MessageSnackbarVisual(
  */
 @Composable
 fun AppSnackbarHost(
+    modifier: Modifier = Modifier,
     snackbarHostState: SnackbarHostState = LocalSnackbarHostState.current,
-) = SnackbarHost(snackbarHostState) { data ->
+) = SnackbarHost(hostState = snackbarHostState, modifier = modifier) { data ->
     (data.visuals as? MessageSnackbarVisual)?.let {
         AppSnackbar(message = it.appMessage) { data.dismiss() }
     } ?: run {
