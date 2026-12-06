@@ -288,6 +288,9 @@ class JCifsNgClient(
     ): ProxyFileDescriptorCallback {
         return runHandling(request) {
             val file = getSmbFile(request, existsRequired = true).takeIf { it.isFile } ?: throw StorageException.File.NotFound()
+            if (mode.isTruncate) {
+                file.openRandomAccess(mode.smbMode, SmbFile.FILE_SHARE_WRITE).use { it.setLength(0) }
+            }
             val release: suspend () -> Unit = {
                 try { file.close() } catch (e: Exception) { logE(e) }
                 onFileRelease()

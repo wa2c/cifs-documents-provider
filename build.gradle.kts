@@ -22,10 +22,12 @@ allprojects {
 }
 
 tasks.register("clean", Delete::class) {
+    description = "Clean"
     delete(rootProject.layout.buildDirectory)
 }
 
 tasks.register("convertString") {
+    description = "Convert Spreadsheet translation sheet to strings.xml"
     // Spreadsheet URL
     System.setProperty(
         "string_converter_spreadsheet_url",

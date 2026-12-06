@@ -236,7 +236,7 @@ class StorageRepository @Inject internal constructor(
 
         return withContext(dispatcher) {
             val request = getStorageRequest(documentId) ?: return@withContext null
-            if (mode == AccessMode.W && request.connection.readOnly) throw StorageException.Operation.ReadOnly()
+            if (mode.isWritable && request.connection.readOnly) throw StorageException.Operation.ReadOnly()
             try {
                 addBlockingQueue(request)
                 storageClientManager.getFileDescriptor(request, mode) {

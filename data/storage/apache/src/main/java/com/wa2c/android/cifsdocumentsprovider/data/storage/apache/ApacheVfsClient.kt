@@ -274,6 +274,10 @@ abstract class ApacheVfsClient(
     ): ProxyFileDescriptorCallback {
         return runHandling(request) {
             val file = getFileObject(request, existsRequired = true).takeIf { it.isFile } ?: throw StorageException.File.NotFound()
+            if (mode.isTruncate) {
+                // Opening the output stream (not append) truncates the file.
+                file.content.outputStream.close()
+            }
             val release: suspend () -> Unit = {
                 try { file.close() } catch (e: Exception) { logE(e) }
                 onFileRelease()

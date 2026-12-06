@@ -45,7 +45,8 @@ internal class JCifsNgProxyFileCallback(
 
     /** File size */
     private val fileSize: Long by lazy {
-        processFileIo(coroutineContext) { smbFile.length() }
+        // SmbFile caches attributes, so the length may be stale after truncation.
+        if (accessMode.isTruncate) 0L else processFileIo(coroutineContext) { smbFile.length() }
     }
 
     private var reader: BackgroundBufferReader? = null

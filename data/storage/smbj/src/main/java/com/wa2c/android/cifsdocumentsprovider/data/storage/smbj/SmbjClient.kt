@@ -141,7 +141,7 @@ class SmbjClient(
     /**
      * Open File
      */
-    private fun openDiskFile(diskShare: DiskShare, sharePath: String, isRead: Boolean, existsRequired: Boolean = false): File {
+    private fun openDiskFile(diskShare: DiskShare, sharePath: String, isRead: Boolean, existsRequired: Boolean = false, isTruncate: Boolean = false): File {
         if (existsRequired && !diskShare.exists(sharePath)) throw StorageException.File.NotFound()
         return if (isRead) {
             diskShare.openFile(
@@ -158,7 +158,7 @@ class SmbjClient(
                 setOf(AccessMask.GENERIC_READ, AccessMask.GENERIC_WRITE, AccessMask.DELETE),
                 setOf(FileAttributes.FILE_ATTRIBUTE_NORMAL),
                 SMB2ShareAccess.ALL,
-                SMB2CreateDisposition.FILE_OPEN_IF,
+                if (isTruncate) SMB2CreateDisposition.FILE_OVERWRITE_IF else SMB2CreateDisposition.FILE_OPEN_IF,
                 null,
             )
         }
@@ -365,7 +365,7 @@ class SmbjClient(
     ): ProxyFileDescriptorCallback {
         return runHandling(request) {
             val diskFile = useDiskShare(request) {
-                openDiskFile(it, request.sharePath, isRead = mode == AccessMode.R, existsRequired = true)
+                openDiskFile(it, request.sharePath, isRead = !mode.isWritable, existsRequired = true, isTruncate = mode.isTruncate)
             }.takeIf { !it.fileInformation.standardInformation.isDirectory } ?: throw StorageException.File.NotFound()
             val release: suspend () -> Unit = {
                 diskFile.closeSilently()

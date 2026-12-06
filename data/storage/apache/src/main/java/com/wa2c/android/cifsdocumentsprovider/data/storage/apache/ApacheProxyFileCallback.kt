@@ -35,7 +35,7 @@ internal class ApacheProxyFileCallback(
 
     private val fileAccessMode = when (accessMode) {
         AccessMode.R -> RandomAccessMode.READ
-        AccessMode.W -> RandomAccessMode.READWRITE
+        AccessMode.W, AccessMode.WT -> RandomAccessMode.READWRITE
     }
 
     private var writePointer: Long = 0L

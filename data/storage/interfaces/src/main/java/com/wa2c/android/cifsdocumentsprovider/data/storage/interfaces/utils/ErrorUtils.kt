@@ -41,7 +41,7 @@ fun Throwable.getCause(): Throwable {
  * Check write permission.
  */
 fun checkAccessMode(mode: AccessMode) {
-    if (mode != AccessMode.W) {
+    if (!mode.isWritable) {
         throw StorageException.Operation.AccessMode()
     }
 }
