@@ -8,17 +8,27 @@ import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
 import android.os.ProxyFileDescriptorCallback
 import android.os.storage.StorageManager
+import android.system.Os
+import android.system.OsConstants
+import android.util.Size
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logE
+import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
 import com.wa2c.android.cifsdocumentsprovider.common.values.BUFFER_SIZE
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
-import java.io.IOException
+import kotlinx.coroutines.withContext
+import java.io.FileDescriptor
+import java.io.OutputStream
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -51,63 +61,137 @@ class FileDescriptorManager @Inject internal constructor(
         )
     }
 
-    private val thumbnailJobs = mutableSetOf<Job>()
+    /** Thumbnail jobs (accessed from multiple threads) */
+    private val thumbnailJobs: MutableSet<Job> = ConcurrentHashMap.newKeySet()
 
     /**
-     * Get thumbnail descriptor
+     * Write a thumbnail to a pipe in background.
+     * @return Read side of the pipe.
      */
-    fun getThumbnailDescriptor(
-        getFileDescriptor: suspend () -> ParcelFileDescriptor,
+    private fun writeThumbnailAsync(
         onFileRelease: suspend () -> Unit,
-    ): ParcelFileDescriptor? {
+        write: suspend CoroutineScope.(output: OutputStream) -> Unit,
+    ): ParcelFileDescriptor {
         val pipe = ParcelFileDescriptor.createReliablePipe()
-        CoroutineScope(Dispatchers.IO + Job()).launch {
+        CoroutineScope(Dispatchers.IO + Job()).launch(start = CoroutineStart.LAZY) {
             try {
                 ParcelFileDescriptor.AutoCloseOutputStream(pipe[1]).use { output ->
-                    getFileDescriptor().use { fd ->
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                            MediaMetadataRetriever().use { mmr ->
-                                mmr.setDataSource(fd.fileDescriptor)
-                                mmr.embeddedPicture
-                            }
-                        } else {
-                            val mmr = MediaMetadataRetriever()
-                            try {
-                                mmr.setDataSource(fd.fileDescriptor)
-                                mmr.embeddedPicture
-                            } catch (e: Exception) {
-                                logE(e)
-                                throw e
-                            } finally {
-                                mmr.release()
-                            }
-                        }?.let { imageBytes ->
-                            imageBytes.inputStream().use { input ->
-                                val buffer = ByteArray(BUFFER_SIZE)
-                                var bytes = input.read(buffer)
-                                while (bytes >= 0) {
-                                    if (isActive.not()) break
-                                    output.write(buffer, 0, bytes)
-                                    bytes = input.read(buffer)
-                                }
-                            }
-                        }
-                    }
+                    write(output)
                 }
-            } catch (e: IOException) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
                 logE(e)
             } finally {
                 thumbnailJobs.remove(this.coroutineContext.job)
-                onFileRelease()
+                withContext(NonCancellable) { onFileRelease() }
             }
         }.also {
+            // Add before starting, so that a finished job is never left in the set.
             thumbnailJobs.add(it)
+            it.start()
         }
         return pipe[0]
     }
 
+    /**
+     * Get image thumbnail descriptor, scaled to the size hint.
+     */
+    fun getImageThumbnailDescriptor(
+        sizeHint: Size,
+        getFileDescriptor: suspend () -> ParcelFileDescriptor,
+        onFileRelease: suspend () -> Unit,
+    ): ParcelFileDescriptor {
+        return writeThumbnailAsync(onFileRelease) { output ->
+            getFileDescriptor().use { pfd ->
+                val bitmap = try {
+                    ThumbnailDecoder.decodeImage(pfd.fileDescriptor, sizeHint)
+                } catch (e: Exception) {
+                    logW(e) // e.g. Format not supported by BitmapFactory
+                    null
+                }
+                if (bitmap != null) {
+                    try {
+                        ThumbnailDecoder.writeBitmap(bitmap, output)
+                    } finally {
+                        bitmap.recycle()
+                    }
+                } else {
+                    // Small enough or not decodable: pass the original file, as when no size hint.
+                    copyFile(pfd.fileDescriptor, output)
+                }
+            }
+        }
+    }
+
+    /**
+     * Get audio/video thumbnail (embedded picture) descriptor, scaled to the size hint if given.
+     */
+    fun getMediaThumbnailDescriptor(
+        sizeHint: Size?,
+        getFileDescriptor: suspend () -> ParcelFileDescriptor,
+        onFileRelease: suspend () -> Unit,
+    ): ParcelFileDescriptor {
+        return writeThumbnailAsync(onFileRelease) { output ->
+            val picture = getFileDescriptor().use { pfd -> getEmbeddedPicture(pfd.fileDescriptor) }
+                ?: return@writeThumbnailAsync
+            val bitmap = if (sizeHint != null && ThumbnailDecoder.isValidSizeHint(sizeHint)) {
+                try {
+                    ThumbnailDecoder.decodeImage(picture, sizeHint)
+                } catch (e: Exception) {
+                    logW(e)
+                    null
+                }
+            } else {
+                null
+            }
+            if (bitmap != null) {
+                try {
+                    ThumbnailDecoder.writeBitmap(bitmap, output)
+                } finally {
+                    bitmap.recycle()
+                }
+            } else {
+                output.write(picture)
+            }
+        }
+    }
+
+    /**
+     * Get the picture embedded in the media file.
+     */
+    private fun getEmbeddedPicture(fd: FileDescriptor): ByteArray? {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            MediaMetadataRetriever().use { mmr ->
+                mmr.setDataSource(fd)
+                mmr.embeddedPicture
+            }
+        } else {
+            val mmr = MediaMetadataRetriever()
+            try {
+                mmr.setDataSource(fd)
+                mmr.embeddedPicture
+            } finally {
+                mmr.release()
+            }
+        }
+    }
+
+    /**
+     * Copy the whole file to the output.
+     */
+    private fun CoroutineScope.copyFile(fd: FileDescriptor, output: OutputStream) {
+        Os.lseek(fd, 0, OsConstants.SEEK_SET)
+        val buffer = ByteArray(BUFFER_SIZE)
+        while (isActive) {
+            val bytes = Os.read(fd, buffer, 0, buffer.size)
+            if (bytes <= 0) break
+            output.write(buffer, 0, bytes)
+        }
+    }
+
     fun cancelThumbnailLoading() {
-        thumbnailJobs.forEach { it.cancel() }
+        thumbnailJobs.toList().forEach { it.cancel() }
         thumbnailJobs.clear()
     }
 

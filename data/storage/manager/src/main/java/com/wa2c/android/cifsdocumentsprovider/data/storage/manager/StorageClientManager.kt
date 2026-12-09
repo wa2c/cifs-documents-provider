@@ -1,6 +1,8 @@
 package com.wa2c.android.cifsdocumentsprovider.data.storage.manager
 
+import android.icu.number.IntegerWidth
 import android.os.ParcelFileDescriptor
+import android.util.Size
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
 import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
 import com.wa2c.android.cifsdocumentsprovider.common.values.ThumbnailType
@@ -127,21 +129,42 @@ class StorageClientManager @Inject constructor(
         )
     }
 
+    /**
+     * Get thumbnail descriptor.
+     */
     suspend fun getThumbnailDescriptor(
         request: StorageRequest,
+        width: Int?,
+        height: Int?,
         onFileRelease: suspend () -> Unit
     ): ParcelFileDescriptor? {
+        val sizeHint = if (width == null || height == null) {
+            null
+        } else {
+            Size(width, height)
+        }
         return when (request.thumbnailType) {
+
             ThumbnailType.IMAGE -> {
-                getFileDescriptor(
-                    request = request,
-                    mode = AccessMode.R,
-                    onFileRelease = onFileRelease
-                )
+                if (sizeHint != null && ThumbnailDecoder.isValidSizeHint(sizeHint)) {
+                    fileDescriptorManager.getImageThumbnailDescriptor(
+                        sizeHint = sizeHint,
+                        getFileDescriptor = { getFileDescriptor(request, AccessMode.R) {} },
+                        onFileRelease = onFileRelease
+                    )
+                } else {
+                    // Original image
+                    getFileDescriptor(
+                        request = request,
+                        mode = AccessMode.R,
+                        onFileRelease = onFileRelease
+                    )
+                }
             }
             ThumbnailType.AUDIO,
             ThumbnailType.VIDEO, -> {
-                fileDescriptorManager.getThumbnailDescriptor(
+                fileDescriptorManager.getMediaThumbnailDescriptor(
+                    sizeHint = sizeHint,
                     getFileDescriptor = { getFileDescriptor(request, AccessMode.R) {} },
                     onFileRelease = onFileRelease
                 )

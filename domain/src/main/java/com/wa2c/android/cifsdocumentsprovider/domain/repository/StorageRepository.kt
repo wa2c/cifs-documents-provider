@@ -1,6 +1,7 @@
 package com.wa2c.android.cifsdocumentsprovider.domain.repository
 
 import android.os.ParcelFileDescriptor
+import android.util.Size
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
 import com.wa2c.android.cifsdocumentsprovider.common.utils.fileName
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
@@ -270,8 +271,12 @@ class StorageRepository @Inject internal constructor(
         }
     }
 
-    suspend fun getThumbnailDescriptor(documentId: DocumentId, onFileRelease: () -> Unit): ParcelFileDescriptor? {
-        logD("getThumbnailCallback: documentId=$documentId")
+    /**
+     * Get thumbnail descriptor.
+     * @param sizeHint Requested thumbnail size. Null if not specified.
+     */
+    suspend fun getThumbnailDescriptor(documentId: DocumentId, width: Int?, height: Int?, onFileRelease: () -> Unit): ParcelFileDescriptor? {
+        logD("getThumbnailCallback: documentId=$documentId, width=$width, height=$height")
         if (documentId.isRoot || documentId.isPathRoot) return null
 
         return withContext(dispatcher) {
@@ -280,7 +285,7 @@ class StorageRepository @Inject internal constructor(
 
             val entry = addBlockingQueue(request)
             try {
-                storageClientManager.getThumbnailDescriptor(request) {
+                storageClientManager.getThumbnailDescriptor(request, width, height) {
                     logD("release ThumbnailDescriptor : request=$request")
                     onFileRelease()
                     removeBlockingQueue(entry)

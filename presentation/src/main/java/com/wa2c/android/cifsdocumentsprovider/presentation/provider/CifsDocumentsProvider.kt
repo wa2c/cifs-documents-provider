@@ -12,6 +12,7 @@ import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
+import android.util.Size
 import androidx.lifecycle.lifecycleScope
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
@@ -277,7 +278,7 @@ class CifsDocumentsProvider : DocumentsProvider() {
     ): AssetFileDescriptor {
         return runOnFileHandler {
             val id = storageRepository.getDocumentId(documentId)
-            storageRepository.getThumbnailDescriptor(id) {  } ?: let {
+            storageRepository.getThumbnailDescriptor(id, sizeHint?.x, sizeHint?.y) {  } ?: let {
                 throw StorageException.File.NotFound()
             }
         }.let { fd ->
