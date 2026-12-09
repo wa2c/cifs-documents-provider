@@ -167,6 +167,7 @@
     <!-- Notification -->
     <string name="notification_channel_name_provider">文件打开</string>
     <string name="notification_title_provider">正在打开文件</string>
+    <string name="notification_unknown_app">未知应用</string>
     <string name="notification_channel_name_send">正在数据传输</string>
     <string name="notification_title_send_completed">完成</string>
     

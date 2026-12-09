@@ -167,6 +167,7 @@
     <!-- Notification -->
     <string name="notification_channel_name_provider">Súbor Otvorený</string>
     <string name="notification_title_provider">Otváranie súborov</string>
+    <string name="notification_unknown_app">Neznáma aplikácia</string>
     <string name="notification_channel_name_send">Prenos súborov</string>
     <string name="notification_title_send_completed">Dokončené</string>
     

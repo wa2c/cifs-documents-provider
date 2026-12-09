@@ -167,6 +167,7 @@
     <!-- Notification -->
     <string name="notification_channel_name_provider">ဖိုင်ကိုဖွင့်ပါ။</string>
     <string name="notification_title_provider">ဖိုင်ဖွင့်ခြင်း။</string>
+    <string name="notification_unknown_app">အမည်မသိအက်ပ်</string>
     <string name="notification_channel_name_send">ဒေတာလွှဲပြောင်းခြင်း။</string>
     <string name="notification_title_send_completed">ပြီးသွားပြီ။</string>
     

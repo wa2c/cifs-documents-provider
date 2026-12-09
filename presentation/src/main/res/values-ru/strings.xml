@@ -167,6 +167,7 @@
     <!-- Notification -->
     <string name="notification_channel_name_provider">Открыть файл</string>
     <string name="notification_title_provider">Открытие файла</string>
+    <string name="notification_unknown_app">Неизвестное приложение</string>
     <string name="notification_channel_name_send">Передача данных</string>
     <string name="notification_title_send_completed">Завершено</string>
     

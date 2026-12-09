@@ -36,10 +36,10 @@ class ProviderWorker(
             lifecycleOwner.lifecycle.coroutineScope.launch {
                 val completeRunnable = Runnable {
                     // don't use list here, 5 seconds later the real list could be different
-                    if (storageRepository.openUriList.value.isEmpty()) deferredUntilCompleted.complete(Unit)
-                    else  providerNotification.updateNotification(storageRepository.openUriList.value)
+                    if (storageRepository.openFileList.value.isEmpty()) deferredUntilCompleted.complete(Unit)
+                    else  providerNotification.updateNotification(storageRepository.openFileList.value)
                 }
-                storageRepository.openUriList.collectIn(lifecycleOwner) { list ->
+                storageRepository.openFileList.collectIn(lifecycleOwner) { list ->
                     providerNotification.updateNotification(list)
                     handler.removeCallbacks(completeRunnable)
                     if (list.isEmpty()) {
@@ -50,12 +50,13 @@ class ProviderWorker(
                 }
             }
 
-            setForeground(providerNotification.getNotificationInfo(storageRepository.openUriList.value))
+            setForeground(providerNotification.getNotificationInfo(storageRepository.openFileList.value))
             deferredUntilCompleted.await() // wait until the uri list is empty.
         } catch (e: CancellationException) {
             // ignored
         } finally {
             lifecycleOwner.stop()
+            providerNotification.cancelAppNotifications()
         }
 
         logD("ProviderWorker end")

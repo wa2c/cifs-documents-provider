@@ -167,6 +167,7 @@
     <!-- Notification -->
     <string name="notification_channel_name_provider">File Open</string>
     <string name="notification_title_provider">Opening file</string>
+    <string name="notification_unknown_app">Unknown app</string>
     <string name="notification_channel_name_send">Data Transfer</string>
     <string name="notification_title_send_completed">Completed</string>
     

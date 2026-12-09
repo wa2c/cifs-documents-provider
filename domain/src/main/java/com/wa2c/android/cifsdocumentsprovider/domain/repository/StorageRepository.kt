@@ -17,9 +17,12 @@ import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toDataM
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toItem
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toModel
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toStorageRequest
+import com.wa2c.android.cifsdocumentsprovider.domain.model.CallingPackageContext
 import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
+import com.wa2c.android.cifsdocumentsprovider.domain.model.OpenFile
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -45,39 +48,54 @@ class StorageRepository @Inject internal constructor(
     /** Use as local */
     val useAsLocalFlow = appPreferences.useAsLocalFlow
 
-    /** Connected file uri list */
-    private val _openUriList = MutableStateFlow<List<String>>(emptyList())
-    val openUriList = _openUriList.asStateFlow()
+    /** Files being accessed */
+    private val _openFileList = MutableStateFlow<List<OpenFile>>(emptyList())
+    val openFileList = _openFileList.asStateFlow()
 
     /** Show notification  */
-    val showNotification: Flow<Boolean> = openUriList.map {
+    val showNotification: Flow<Boolean> = openFileList.map {
         it.isNotEmpty() && appPreferences.useForegroundFlow.first()
     }.distinctUntilChanged()
 
-    /** File blocking queue */
-    private val fileBlockingQueue = ArrayBlockingQueue<StorageRequest>(appPreferences.openFileLimitFlow.getFirst())
+    /**
+     * File blocking queue entry.
+     * Compared by identity, so that removing one access does not remove another access to the same file.
+     */
+    private class QueueEntry(
+        val request: StorageRequest,
+        val callingPackage: String?,
+    )
 
-    private suspend fun addBlockingQueue(request: StorageRequest) {
-        fileBlockingQueue.put(request)
+    /** File blocking queue */
+    private val fileBlockingQueue = ArrayBlockingQueue<QueueEntry>(appPreferences.openFileLimitFlow.getFirst())
+
+    /**
+     * Add the request to the queue with the calling package of the current coroutine context.
+     */
+    private suspend fun addBlockingQueue(request: StorageRequest): QueueEntry {
+        val callingPackage = currentCoroutineContext()[CallingPackageContext]?.packageName
+        val entry = QueueEntry(request, callingPackage)
+        fileBlockingQueue.put(entry)
         updateOpeningFiles()
-        logD("Queue added: size=${fileBlockingQueue.count()}")
+        logD("Queue added: size=${fileBlockingQueue.count()}, callingPackage=$callingPackage")
+        return entry
     }
-    private suspend fun removeBlockingQueue(request: StorageRequest) {
-        fileBlockingQueue.remove(request)
+    private suspend fun removeBlockingQueue(entry: QueueEntry) {
+        fileBlockingQueue.remove(entry)
         updateOpeningFiles()
         logD("Queue removed: size=${fileBlockingQueue.count()}")
     }
 
     private suspend fun updateOpeningFiles() {
-        _openUriList.emit(fileBlockingQueue.map { it.uri })
+        _openFileList.emit(fileBlockingQueue.map { OpenFile(it.request.uri, it.callingPackage) })
     }
 
     private suspend fun <T> runFileBlocking(request: StorageRequest, process: suspend () -> T): T {
+        val entry = addBlockingQueue(request)
         return try {
-            addBlockingQueue(request)
             process()
         } finally {
-            removeBlockingQueue(request)
+            removeBlockingQueue(entry)
         }
     }
 
@@ -237,16 +255,16 @@ class StorageRepository @Inject internal constructor(
         return withContext(dispatcher) {
             val request = getStorageRequest(documentId) ?: return@withContext null
             if (mode.isWritable && request.connection.readOnly) throw StorageException.Operation.ReadOnly()
+            val entry = addBlockingQueue(request)
             try {
-                addBlockingQueue(request)
                 storageClientManager.getFileDescriptor(request, mode) {
                     logD("release FileDescriptor: request=$request, mode=$mode")
                     onFileRelease()
-                    removeBlockingQueue(request)
+                    removeBlockingQueue(entry)
                 }
             } catch (e: Exception) {
                 logE(e)
-                removeBlockingQueue(request)
+                removeBlockingQueue(entry)
                 throw e
             }
         }
@@ -260,16 +278,16 @@ class StorageRepository @Inject internal constructor(
             val request = getStorageRequest(documentId) ?: return@withContext null
             if (request.thumbnailType == null) return@withContext null
 
+            val entry = addBlockingQueue(request)
             try {
-                addBlockingQueue(request)
                 storageClientManager.getThumbnailDescriptor(request) {
                     logD("release ThumbnailDescriptor : request=$request")
                     onFileRelease()
-                    removeBlockingQueue(request)
+                    removeBlockingQueue(entry)
                 }
             } catch (e: Exception) {
                 logE(e)
-                removeBlockingQueue(request)
+                removeBlockingQueue(entry)
                 throw e
             }
         }

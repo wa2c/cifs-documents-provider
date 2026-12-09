@@ -167,6 +167,7 @@
     <!-- Notification -->
     <string name="notification_channel_name_provider">ファイルオープン</string>
     <string name="notification_title_provider">ファイルを開いています</string>
+    <string name="notification_unknown_app">不明なアプリ</string>
     <string name="notification_channel_name_send">データ送信</string>
     <string name="notification_title_send_completed">完了しました</string>
     

@@ -167,6 +167,7 @@
     <!-- Notification -->
     <string name="notification_channel_name_provider">فتح ملف</string>
     <string name="notification_title_provider">عملية فتح الملف</string>
+    <string name="notification_unknown_app">تطبيق غير معروف</string>
     <string name="notification_channel_name_send">نقل البيانات</string>
     <string name="notification_title_send_completed">تمام</string>
     

@@ -21,10 +21,12 @@ import androidx.work.WorkQuery
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
 import com.wa2c.android.cifsdocumentsprovider.common.utils.appendChild
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
+import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.utils.mimeType
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
 import com.wa2c.android.cifsdocumentsprovider.common.values.URI_AUTHORITY
 import com.wa2c.android.cifsdocumentsprovider.common.values.URI_SEPARATOR
+import com.wa2c.android.cifsdocumentsprovider.domain.model.CallingPackageContext
 import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.StorageRepository
@@ -77,10 +79,23 @@ class CifsDocumentsProvider : DocumentsProvider() {
     }
 
     /**
+     * Get the package name of the app calling this provider. Null if unknown.
+     * NOTE: Valid only on the binder thread of the incoming call.
+     */
+    private fun getCallingPackageName(): String? {
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) callingPackageUnchecked else callingPackage
+        } catch (e: Exception) {
+            logW(e)
+            null
+        }
+    }
+
+    /**
      * Run on fileHandler
      */
     private fun <T> runOnFileHandler(function: suspend () -> T): T {
-        return runBlocking {
+        return runBlocking(CallingPackageContext(getCallingPackageName())) {
             try {
                 function()
             } catch (e: Exception) {

@@ -5,14 +5,20 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.Context
 import android.content.pm.ServiceInfo
+import android.graphics.Bitmap
 import android.os.Build
 import androidx.core.app.NotificationCompat
+import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
 import androidx.work.ForegroundInfo
 import com.wa2c.android.cifsdocumentsprovider.common.utils.getFileName
+import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.NOTIFICATION_CHANNEL_ID_PROVIDER
 import com.wa2c.android.cifsdocumentsprovider.common.values.NOTIFICATION_ID_PROVIDER
+import com.wa2c.android.cifsdocumentsprovider.common.values.NOTIFICATION_ID_PROVIDER_APP
+import com.wa2c.android.cifsdocumentsprovider.domain.model.OpenFile
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * Provider Notification
@@ -24,6 +30,9 @@ class ProviderNotification(
     private val notificationManager: NotificationManager by lazy {
         context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
     }
+
+    /** App info cache (key: package name). */
+    private val appInfoCache = ConcurrentHashMap<String, AppInfo>()
 
     init {
         createChannel()
@@ -49,18 +58,75 @@ class ProviderNotification(
     }
 
     /**
-     * Create notification
+     * Get app label and icon.
      */
-    private fun createNotification(list: List<String> = emptyList()): Notification {
+    private fun getAppInfo(packageName: String?): AppInfo {
+        if (packageName == null) return AppInfo(context.getString(R.string.notification_unknown_app), null)
+        return appInfoCache.getOrPut(packageName) {
+            try {
+                val packageManager = context.packageManager
+                val info = packageManager.getApplicationInfo(packageName, 0)
+                val iconWidth = context.resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_width)
+                val iconHeight = context.resources.getDimensionPixelSize(android.R.dimen.notification_large_icon_height)
+                AppInfo(
+                    label = info.loadLabel(packageManager),
+                    icon = info.loadIcon(packageManager).toBitmap(iconWidth, iconHeight),
+                )
+            } catch (e: Exception) {
+                logW(e)
+                AppInfo(packageName, null)
+            }
+        }
+    }
+
+    /**
+     * Group the files by the accessing app.
+     */
+    private fun List<OpenFile>.toAppGroups(): List<AppGroup> {
+        return groupBy { it.callingPackage }.map { (packageName, files) ->
+            AppGroup(
+                tag = packageName ?: TAG_UNKNOWN_APP,
+                app = getAppInfo(packageName),
+                fileNames = files.map { it.uri.toUri().getFileName(context) }.filter { it.isNotBlank() }.distinct(),
+            )
+        }
+    }
+
+    private fun createBuilder(): NotificationCompat.Builder {
         return NotificationCompat.Builder(context, NOTIFICATION_CHANNEL_ID_PROVIDER)
             .setAutoCancel(false)
             .setOngoing(true)
+            .setSilent(true)
             .setSmallIcon(R.drawable.ic_notification)
+    }
+
+    /**
+     * Create the foreground notification
+     */
+    private fun createForegroundNotification(groups: List<AppGroup>): Notification {
+        return createBuilder()
             .setContentTitle(context.getString(R.string.notification_title_provider))
+            .setContentText(groups.joinToString(", ") { it.app.label })
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setStyle(
                 NotificationCompat.InboxStyle().also { style ->
-                    list.map { it.toUri().getFileName(context) }.filter { it.isNotBlank() }.forEach { style.addLine(it) }
+                    groups.forEach { style.addLine("${it.app.label} (${it.fileNames.size})") }
+                }
+            )
+            .build()
+    }
+
+    /**
+     * Create the notification of an app
+     */
+    private fun createAppNotification(group: AppGroup): Notification {
+        return createBuilder()
+            .setContentTitle(group.app.label)
+            .setContentText(group.fileNames.joinToString(", "))
+            .setLargeIcon(group.app.icon)
+            .setStyle(
+                NotificationCompat.InboxStyle().also { style ->
+                    group.fileNames.forEach { style.addLine(it) }
                 }
             )
             .build()
@@ -69,8 +135,8 @@ class ProviderNotification(
     /**
      * Create CoroutineWorker foreground info
      */
-    fun getNotificationInfo(list: List<String>): ForegroundInfo {
-        val notification = createNotification(list)
+    fun getNotificationInfo(list: List<OpenFile>): ForegroundInfo {
+        val notification = createForegroundNotification(list.toAppGroups())
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(NOTIFICATION_ID_PROVIDER, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
@@ -81,10 +147,48 @@ class ProviderNotification(
     /**
      * Update notification
      */
-    fun updateNotification(list: List<String>) {
-        if (list.isEmpty()) return
-        val notification = createNotification(list)
-        notificationManager.notify(NOTIFICATION_ID_PROVIDER, notification)
+    fun updateNotification(list: List<OpenFile>) {
+        if (list.isEmpty()) {
+            cancelAppNotifications()
+            return
+        }
+        val groups = list.toAppGroups()
+        groups.forEach { group ->
+            notificationManager.notify(group.tag, NOTIFICATION_ID_PROVIDER_APP, createAppNotification(group))
+        }
+        cancelAppNotifications(exceptTags = groups.map { it.tag }.toSet())
+        notificationManager.notify(NOTIFICATION_ID_PROVIDER, createForegroundNotification(groups))
+    }
+
+    /**
+     * Cancel the app notifications. (The foreground notification is removed with the foreground work.)
+     */
+    fun cancelAppNotifications(exceptTags: Set<String> = emptySet()) {
+        notificationManager.activeNotifications
+            .filter { it.id == NOTIFICATION_ID_PROVIDER_APP && it.tag !in exceptTags }
+            .forEach { notificationManager.cancel(it.tag, it.id) }
+    }
+
+    /**
+     * App info
+     */
+    private data class AppInfo(
+        val label: CharSequence,
+        val icon: Bitmap?,
+    )
+
+    /**
+     * Files grouped by the accessing app
+     */
+    private data class AppGroup(
+        val tag: String,
+        val app: AppInfo,
+        val fileNames: List<String>,
+    )
+
+    companion object {
+        /** Notification tag for unknown apps (package names never start with '_') */
+        private const val TAG_UNKNOWN_APP = "_unknown"
     }
 
 }
