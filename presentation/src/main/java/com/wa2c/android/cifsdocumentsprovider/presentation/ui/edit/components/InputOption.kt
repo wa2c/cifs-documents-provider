@@ -40,6 +40,7 @@ fun <T> InputOption(
 ) {
     var expanded by remember { mutableStateOf(false) }
     val icon = ImageVector.vectorResource(if (expanded) R.drawable.ic_keyboard_arrow_up else R.drawable.ic_keyboard_arrow_down)
+    val selectedItem = items.first { it.value == value }
 
     Column(
         modifier = Modifier
@@ -47,11 +48,14 @@ fun <T> InputOption(
             .padding(top = Theme.Sizes.SS)
     ) {
         OutlinedTextField(
-            value = items.first { it.value == value }.label,
+            value = selectedItem.label,
             label = { Text(title) },
             enabled = enabled,
             readOnly = true,
             onValueChange = {},
+            leadingIcon = selectedItem.iconRes?.let { iconRes ->
+                { Icon(imageVector = ImageVector.vectorResource(iconRes), contentDescription = null) }
+            },
             trailingIcon = { Icon(imageVector = icon, "") },
             modifier = Modifier
                 .onFocusChanged {
@@ -70,6 +74,9 @@ fun <T> InputOption(
             items.forEach { item ->
                 DropdownMenuItem(
                     text = { Text(item.label) },
+                    leadingIcon = item.iconRes?.let { iconRes ->
+                        { Icon(imageVector = ImageVector.vectorResource(iconRes), contentDescription = null) }
+                    },
                     enabled = enabled,
                     onClick = {
                         onChange(item.value)
@@ -92,8 +99,8 @@ fun <T> InputOption(
 private fun InputOptionPreview() {
     Theme.AppTheme {
         val items = listOf(
-            OptionItem("label_1", "Label 1"),
-            OptionItem("label_2", "Label 2"),
+            OptionItem("label_1", "Label 1", R.drawable.ic_storage_smb),
+            OptionItem("label_2", "Label 2", R.drawable.ic_storage_sftp),
         )
 
         InputOption(

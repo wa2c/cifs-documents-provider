@@ -1,12 +1,14 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ext
 
 import android.content.Context
+import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
 import androidx.appcompat.app.AppCompatDelegate
 import com.wa2c.android.cifsdocumentsprovider.common.exception.AppException
 import com.wa2c.android.cifsdocumentsprovider.common.exception.EditException
 import com.wa2c.android.cifsdocumentsprovider.common.values.HostSortType
 import com.wa2c.android.cifsdocumentsprovider.common.values.PopupMessageType
+import com.wa2c.android.cifsdocumentsprovider.common.values.ProtocolType
 import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
 import com.wa2c.android.cifsdocumentsprovider.common.values.ThumbnailType
 import com.wa2c.android.cifsdocumentsprovider.common.values.UiTheme
@@ -111,6 +113,20 @@ val StorageType.labelRes: Int
         StorageType.APACHE_FTP -> R.string.enum_storage_ftp_apache
         StorageType.APACHE_FTPS -> R.string.enum_storage_ftps_apache
         StorageType.APACHE_SFTP -> R.string.enum_storage_sftp_apache
+    }
+
+/** Icon of the storage type (by protocol) */
+val StorageType.iconRes: Int
+    @DrawableRes
+    get() = protocol.iconRes
+
+val ProtocolType.iconRes: Int
+    @DrawableRes
+    get() = when (this) {
+        ProtocolType.SMB -> R.drawable.ic_storage_smb
+        ProtocolType.FTP -> R.drawable.ic_storage_ftp
+        ProtocolType.FTPS -> R.drawable.ic_storage_ftps
+        ProtocolType.SFTP -> R.drawable.ic_storage_sftp
     }
 
 val KeyInputType.labelRes: Int

@@ -12,7 +12,7 @@ import android.os.CancellationSignal
 import android.os.ParcelFileDescriptor
 import android.provider.DocumentsContract
 import android.provider.DocumentsProvider
-import android.util.Size
+import androidx.annotation.DrawableRes
 import androidx.lifecycle.lifecycleScope
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
@@ -25,8 +25,10 @@ import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.utils.mimeType
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
+import com.wa2c.android.cifsdocumentsprovider.common.values.ProtocolType
 import com.wa2c.android.cifsdocumentsprovider.common.values.URI_AUTHORITY
 import com.wa2c.android.cifsdocumentsprovider.common.values.URI_SEPARATOR
+import com.wa2c.android.cifsdocumentsprovider.common.values.URI_START
 import com.wa2c.android.cifsdocumentsprovider.domain.model.CallingPackageContext
 import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
@@ -34,6 +36,7 @@ import com.wa2c.android.cifsdocumentsprovider.domain.repository.StorageRepositor
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.createAuthenticatePendingIntent
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.iconRes
 import com.wa2c.android.cifsdocumentsprovider.presentation.provideStorageRepository
 import com.wa2c.android.cifsdocumentsprovider.presentation.worker.ProviderWorker
 import com.wa2c.android.cifsdocumentsprovider.presentation.worker.WorkerLifecycleOwner
@@ -425,6 +428,14 @@ class CifsDocumentsProvider : DocumentsProvider() {
         }
     }
 
+    @DrawableRes
+    private fun getConnectionIconRes(file: RemoteFile): Int {
+        return ProtocolType.entries
+            .firstOrNull { file.uri.text.startsWith(it.schema + URI_START, ignoreCase = true) }
+            ?.iconRes
+            ?: R.drawable.ic_host
+    }
+
     private fun includeFile(cursor: MatrixCursor, file: RemoteFile) {
         cursor.newRow().let { row ->
             when {
@@ -437,7 +448,7 @@ class CifsDocumentsProvider : DocumentsProvider() {
                     row.add(DocumentsContract.Document.COLUMN_MIME_TYPE, DocumentsContract.Document.MIME_TYPE_DIR)
                     if (file.documentId.isPathRoot) {
                         // connection
-                        row.add(DocumentsContract.Document.COLUMN_ICON, R.drawable.ic_host)
+                        row.add(DocumentsContract.Document.COLUMN_ICON, getConnectionIconRes(file))
                         row.add(DocumentsContract.Document.COLUMN_SUMMARY, file.uri)
                     }
                     row.add(DocumentsContract.Document.COLUMN_FLAGS,

@@ -69,6 +69,7 @@ import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageUri
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.KeyInputType
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.iconRes
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.labelRes
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.messageType
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.AppSnackbarHost
@@ -416,7 +417,7 @@ private fun EditScreenContainer(
                     InputOption(
                         title = stringResource(id = R.string.edit_storage_title),
                         items = StorageType.entries
-                            .map { OptionItem(it, stringResource(id = it.labelRes)) },
+                            .map { OptionItem(it, stringResource(id = it.labelRes), it.iconRes) },
                         value = connectionState.value.storage,
                         focusManager = focusManager,
                     ) {

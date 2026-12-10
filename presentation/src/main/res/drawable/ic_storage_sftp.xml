@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24">
+    <!-- SFTP: terminal with lock badge -->
+    <path
+        android:pathData="M21,12V6A1,1 0 0,0 20,5H4A1,1 0 0,0 3,6V18A1,1 0 0,0 4,19H12.5"
+        android:strokeColor="@color/saf_folder_color"
+        android:strokeWidth="2"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M7,9.5L10,12L7,14.5M11.5,14.5H14"
+        android:strokeColor="@color/saf_folder_color"
+        android:strokeWidth="1.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M16,17H21A1,1 0 0,1 22,18V21.5A1,1 0 0,1 21,22.5H16A1,1 0 0,1 15,21.5V18A1,1 0 0,1 16,17Z"
+        android:fillColor="@color/saf_folder_color" />
+    <path
+        android:pathData="M16.6,17V15.6A1.9,1.9 0 0,1 20.4,15.6V17"
+        android:strokeColor="@color/saf_folder_color"
+        android:strokeWidth="1.4"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+</vector>
