@@ -13,7 +13,8 @@ import androidx.room.RoomDatabase
     version = AppDatabase.DB_VERSION,
     exportSchema = true,
     autoMigrations = [
-        AutoMigration (from = 1, to = 2)
+        AutoMigration (from = 1, to = 2),
+        AutoMigration (from = 2, to = 3),
     ]
 )
 internal abstract class AppDatabase : RoomDatabase() {
@@ -24,7 +25,7 @@ internal abstract class AppDatabase : RoomDatabase() {
         /** DB name */
         private const val DB_NAME = "app.db"
         /** DB version */
-        const val DB_VERSION = 2
+        const val DB_VERSION = 3
 
         /**
          * Build DB

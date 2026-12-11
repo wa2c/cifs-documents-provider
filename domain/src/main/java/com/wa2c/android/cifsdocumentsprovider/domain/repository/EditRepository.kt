@@ -1,10 +1,12 @@
 package com.wa2c.android.cifsdocumentsprovider.domain.repository
 
+import androidx.core.net.toUri
 import com.wa2c.android.cifsdocumentsprovider.common.exception.EditException
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.values.USER_GUEST
 import com.wa2c.android.cifsdocumentsprovider.data.db.ConnectionSettingDao
+import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.ConnectionIconDecoder
 import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.DocumentFileManager
 import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.SshKeyManager
 import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.StorageClientManager
@@ -32,6 +34,7 @@ import javax.inject.Singleton
 class EditRepository @Inject internal constructor(
     private val storageClientManager: StorageClientManager,
     private val documentFileManager: DocumentFileManager,
+    private val connectionIconDecoder: ConnectionIconDecoder,
     private val sshKeyManager: SshKeyManager,
     private val connectionSettingDao: ConnectionSettingDao,
     @param:IoDispatcher private val dispatcher: CoroutineDispatcher,
@@ -50,19 +53,36 @@ class EditRepository @Inject internal constructor(
     }
 
     /**
-     * Save connection
+     * Get the icon data (PNG) of the connection. Null if not set.
      */
-    suspend fun saveConnection(connection: RemoteConnection) {
+    suspend fun getIcon(id: String): ByteArray? {
+        return withContext(dispatcher) {
+            connectionSettingDao.getEntity(id)?.icon
+        }
+    }
+
+    /**
+     * Load an image and convert it to icon data.
+     * @param uri Content URI of the image.
+     */
+    suspend fun createIconData(uri: String): ByteArray {
+        logD("createIconData: uri=$uri")
+        return withContext(dispatcher) {
+            connectionIconDecoder.createIconData(uri.toUri())
+        }
+    }
+
+    /**
+     * Save connection
+     * @param icon Icon data (PNG). Null to use the icon of the storage type.
+     */
+    suspend fun saveConnection(connection: RemoteConnection, icon: ByteArray?) {
         logD("saveConnection: connection=$connection")
         withContext(dispatcher) {
             val storageConnection = connection.toDataModel()
             val existsEntity = connectionSettingDao.getEntity(connection.id)
-            val entity = existsEntity?.let {
-                storageConnection.toEntityModel(sortOrder = it.sortOrder, modifiedDate = Date())
-            } ?: let {
-                val order = connectionSettingDao.getMaxSortOrder()
-                storageConnection.toEntityModel(sortOrder = order + 1, modifiedDate = Date())
-            }
+            val sortOrder = existsEntity?.sortOrder ?: (connectionSettingDao.getMaxSortOrder() + 1)
+            val entity = storageConnection.toEntityModel(sortOrder = sortOrder, modifiedDate = Date(), icon = icon)
             connectionSettingDao.insert(entity)
         }
     }

@@ -29,6 +29,10 @@
     <string name="edit_name_title">Názov</string>
     <string name="edit_name_hint">Použije sa názov hostiteľa, ak nevyplníte</string>
     <string name="edit_storage_title">Skladovanie</string>
+    <string name="edit_icon_title">Ikona</string>
+    <string name="edit_icon_input_image">Vyberte z obrázkov</string>
+    <string name="edit_icon_input_file">Vybrať zo súborov</string>
+    <string name="edit_icon_input_default">Použiť predvolenú ikonu</string>
     <string name="edit_settings_section_title">Nastavenie</string>
     <string name="edit_domain_title">Doména</string>
     <string name="edit_domain_hint">Zadajte podľa potreby</string>

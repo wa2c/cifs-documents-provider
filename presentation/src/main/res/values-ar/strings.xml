@@ -29,6 +29,10 @@
     <string name="edit_name_title">الإسم</string>
     <string name="edit_name_hint">إسم المضيف إذا كان خاليا</string>
     <string name="edit_storage_title">التخزين (نوع المكتبة)</string>
+    <string name="edit_icon_title">رمز</string>
+    <string name="edit_icon_input_image">اختر من الصور</string>
+    <string name="edit_icon_input_file">اختر من الملفات</string>
+    <string name="edit_icon_input_default">استخدم الأيقونة الافتراضية</string>
     <string name="edit_settings_section_title">الإعدادات</string>
     <string name="edit_domain_title">النطاق</string>
     <string name="edit_domain_hint">الإدخال حسب الحاجة</string>

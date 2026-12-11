@@ -8,6 +8,7 @@ import android.content.res.Configuration
 import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -67,6 +68,7 @@ import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnection
 import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageUri
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.IconInputType
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.KeyInputType
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.iconRes
@@ -83,6 +85,7 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.collectAsMutableState
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.getAppTopAppBarColors
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputCheck
+import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputIcon
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputMultiSelect
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputOption
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputText
@@ -123,6 +126,16 @@ fun EditScreen(
         uri?.let { viewModel.importKey(it) }
     }
 
+    val iconImagePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
+        logD(uri)
+        uri?.let { viewModel.selectIcon(it) }
+    }
+
+    val iconFilePickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        logD(uri)
+        uri?.let { viewModel.selectIcon(it) }
+    }
+
     selectedHost?.let { host -> viewModel.remoteConnection.update { it.copy(host = host) } }
     selectedUri?.let { uri -> viewModel.remoteConnection.update { it.copy(folder = uri.path) } }
 
@@ -131,6 +144,24 @@ fun EditScreen(
         isBusy = viewModel.isBusy.collectAsStateWithLifecycle().value,
         connectionState = viewModel.remoteConnection.collectAsMutableState(),
         connectionResult = viewModel.connectionResult.collectAsStateWithLifecycle().value,
+        icon = viewModel.icon.collectAsStateWithLifecycle().value,
+        onSelectIcon = {
+            try {
+                when (it) {
+                    IconInputType.IMAGE_PICKER -> {
+                        iconImagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+                    }
+                    IconInputType.FILE_PICKER -> {
+                        iconFilePickerLauncher.launch(arrayOf("image/*"))
+                    }
+                    IconInputType.DEFAULT -> {
+                        viewModel.resetIcon()
+                    }
+                }
+            } catch (e: Exception) {
+                viewModel.sendMessage(AppMessage.Error(e))
+            }
+        },
         onClickBack = {
             if (viewModel.isChanged) {
                 showBackConfirmationDialog = true
@@ -297,6 +328,8 @@ private fun EditScreenContainer(
     isBusy: Boolean,
     connectionState: MutableState<RemoteConnection>,
     connectionResult: ConnectionResult?,
+    icon: ByteArray?,
+    onSelectIcon: (IconInputType) -> Unit,
     onClickBack: () -> Unit,
     onClickDelete: () -> Unit,
     onClickSearchHost: () -> Unit,
@@ -423,6 +456,15 @@ private fun EditScreenContainer(
                     ) {
                         connectionState.value = connectionState.value.copy(storage = it)
                     }
+
+                    // Icon
+                    InputIcon(
+                        title = stringResource(id = R.string.edit_icon_title),
+                        icon = icon,
+                        storage = connectionState.value.storage,
+                        enabled = !isBusy,
+                        onSelect = onSelectIcon,
+                    )
 
                     SectionTitle(
                         text = stringResource(id = R.string.edit_settings_section_title),
@@ -767,6 +809,8 @@ private fun EditScreenPreview() {
             isNew = true,
             isBusy = false,
             connectionResult = null,
+            icon = null,
+            onSelectIcon = {},
             connectionState = mutableStateOf(RemoteConnection(id = "test", host = "pc1")),
             onClickBack = {},
             onClickDelete = {},

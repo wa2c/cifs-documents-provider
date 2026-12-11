@@ -29,6 +29,10 @@
     <string name="edit_name_title">အမည်</string>
     <string name="edit_name_hint">အိမ်ရှင်အမည် အလွတ်</string>
     <string name="edit_storage_title">သိုလှောင်မှု </string>
+    <string name="edit_icon_title">အိုင်ကွန်</string>
+    <string name="edit_icon_input_image">ပုံများမှ ရွေးချယ်ပါ</string>
+    <string name="edit_icon_input_file">ဖိုင်များမှ ရွေးချယ်ပါ</string>
+    <string name="edit_icon_input_default">မူရင်းအိုင်ကွန်ကို အသုံးပြုပါ</string>
     <string name="edit_settings_section_title">ဆက်တင်များ</string>
     <string name="edit_domain_title">ဒိုမိန်း</string>
     <string name="edit_domain_hint">လိုအပ်သလို ထည့်သွင်းပါ</string>

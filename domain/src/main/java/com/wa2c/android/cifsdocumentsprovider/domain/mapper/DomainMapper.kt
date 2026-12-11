@@ -67,6 +67,7 @@ internal object DomainMapper {
             name = name,
             storage = StorageType.findByValue(type) ?: StorageType.default,
             uri = uri,
+            icon = icon,
         )
     }
 
@@ -90,6 +91,7 @@ internal object DomainMapper {
     fun StorageConnection.toEntityModel(
         sortOrder: Int,
         modifiedDate: Date,
+        icon: ByteArray?,
     ): ConnectionSettingEntity {
         return ConnectionSettingEntity(
             id = this.id,
@@ -98,7 +100,8 @@ internal object DomainMapper {
             type = this.storage.value,
             data = EncryptUtils.encrypt(formatter.encodeToString(this), BuildConfig.K)  ,
             sortOrder = sortOrder,
-            modifiedDate = modifiedDate.time
+            modifiedDate = modifiedDate.time,
+            icon = icon,
         )
     }
 

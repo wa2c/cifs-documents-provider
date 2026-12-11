@@ -13,4 +13,26 @@ data class RemoteConnectionIndex(
     val name: String,
     val storage: StorageType = StorageType.default,
     val uri: String,
-): Parcelable
+    val icon: ByteArray? = null,
+): Parcelable {
+
+    // Compare the icon by content (ByteArray uses reference equality by default)
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is RemoteConnectionIndex) return false
+        return id == other.id &&
+                name == other.name &&
+                storage == other.storage &&
+                uri == other.uri &&
+                icon.contentEquals(other.icon)
+    }
+
+    override fun hashCode(): Int {
+        var result = id.hashCode()
+        result = 31 * result + name.hashCode()
+        result = 31 * result + storage.hashCode()
+        result = 31 * result + uri.hashCode()
+        result = 31 * result + icon.contentHashCode()
+        return result
+    }
+}

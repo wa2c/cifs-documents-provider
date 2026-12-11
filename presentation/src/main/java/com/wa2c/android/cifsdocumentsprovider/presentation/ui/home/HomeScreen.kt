@@ -44,6 +44,7 @@ import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnectionIndex
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.labelRes
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.AppSnackbarHost
+import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.ConnectionIcon
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.DividerThin
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.Theme
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.getAppTopAppBarColors
@@ -212,39 +213,50 @@ private fun ConnectionItem(
     modifier: Modifier,
     onClick: () -> Unit,
 ) {
-    Column(
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
         modifier = modifier
             .fillMaxWidth()
             .clickable(enabled = true, onClick = onClick)
             .padding(horizontal = Theme.Sizes.M, vertical = Theme.Sizes.S)
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-        ) {
+        ConnectionIcon(
+            storage = connection.storage,
+            iconData = connection.icon,
+        )
 
-            Text(
-                text = connection.name,
-                style = MaterialTheme.typography.titleLarge,
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = Theme.Sizes.S)
+        ) {
+            Row(
+                verticalAlignment = Alignment.Top,
                 modifier = Modifier
-                    .weight(1f)
-                    .align(alignment = Alignment.CenterVertically)
-            )
+                    .fillMaxWidth(),
+            ) {
+                Text(
+                    text = connection.name,
+                    style = MaterialTheme.typography.titleLarge,
+                    modifier = Modifier
+                        .weight(1f)
+                        .align(alignment = Alignment.CenterVertically)
+                )
+
+                Text(
+                    text = stringResource(id = connection.storage.labelRes)
+                        .replace("(", "\n("),
+                    style = MaterialTheme.typography.bodySmall,
+                    textAlign = TextAlign.End,
+                    modifier = Modifier
+                        .padding(start = Theme.Sizes.S),
+                )
+            }
             Text(
-                text = stringResource(id = connection.storage.labelRes)
-                    .replace("(", "\n("),
+                text = connection.uri,
                 style = MaterialTheme.typography.bodySmall,
-                textAlign = TextAlign.End,
-                modifier = Modifier
-                    .padding(start = Theme.Sizes.S)
-                    .align(alignment = Alignment.CenterVertically)
-                ,
             )
         }
-        Text(
-            text = connection.uri,
-            style = MaterialTheme.typography.bodySmall,
-        )
     }
 }
 

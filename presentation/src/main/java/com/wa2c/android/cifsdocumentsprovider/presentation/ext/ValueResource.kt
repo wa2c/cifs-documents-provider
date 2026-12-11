@@ -129,6 +129,14 @@ val ProtocolType.iconRes: Int
         ProtocolType.SFTP -> R.drawable.ic_storage_sftp
     }
 
+val IconInputType.labelRes: Int
+    @StringRes
+    get() = when (this) {
+        IconInputType.IMAGE_PICKER -> R.string.edit_icon_input_image
+        IconInputType.FILE_PICKER -> R.string.edit_icon_input_file
+        IconInputType.DEFAULT -> R.string.edit_icon_input_default
+    }
+
 val KeyInputType.labelRes: Int
     @StringRes
     get() = when (this) {

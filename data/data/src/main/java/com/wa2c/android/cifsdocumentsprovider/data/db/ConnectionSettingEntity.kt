@@ -28,6 +28,10 @@ data class ConnectionSettingEntity(
     /** URI */
     @ColumnInfo(name = "uri")
     val uri: String,
+    /** Icon data (PNG). Null if not set. */
+    @Serializable(with = Base64ByteArraySerializer::class)
+    @ColumnInfo(name = "icon", typeAffinity = ColumnInfo.BLOB)
+    val icon: ByteArray? = null,
     /** Data (Encrypted) */
     @ColumnInfo(name = "data")
     val data: String,
@@ -37,6 +41,33 @@ data class ConnectionSettingEntity(
     @ColumnInfo(name = "modified_date")
     val modifiedDate: Long,
 ) {
+
+    // Compare the icon by content (ByteArray uses reference equality by default)
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is ConnectionSettingEntity) return false
+        return id == other.id &&
+                name == other.name &&
+                type == other.type &&
+                uri == other.uri &&
+                data == other.data &&
+                sortOrder == other.sortOrder &&
+                icon.contentEquals(other.icon) &&
+                modifiedDate == other.modifiedDate
+    }
+
+    override fun hashCode(): Int {
+        var result = id.hashCode()
+        result = 31 * result + name.hashCode()
+        result = 31 * result + type.hashCode()
+        result = 31 * result + uri.hashCode()
+        result = 31 * result + data.hashCode()
+        result = 31 * result + sortOrder
+        result = 31 * result + icon.contentHashCode()
+        result = 31 * result + modifiedDate.hashCode()
+        return result
+    }
+
     companion object {
         /** Table name.  */
         const val TABLE_NAME = "connection_setting"

@@ -52,15 +52,26 @@ class EditViewModel @Inject constructor(
     val isNew: Boolean
         get() = paramId.isNullOrEmpty()
 
+    /** Init icon data (PNG). Null if the icon of the storage type is used. */
+    private var initIcon: ByteArray? = null
+
+    /** Current icon data (PNG). Null if the icon of the storage type is used. */
+    private val _icon = MutableStateFlow<ByteArray?>(null)
+    val icon = _icon.asStateFlow()
+
     /** True if data changed */
     val isChanged: Boolean
-        get() = isNew || initConnection != remoteConnection.value
+        get() = isNew || initConnection != remoteConnection.value || initIcon !== icon.value
 
     init {
         viewModelScope.launch {
             val connection = paramId?.let {
                 editRepository.getConnection(paramId)?.also { initConnection = it }
             } ?: RemoteConnection(id = currentId, name = paramHost ?: "", host = paramHost ?: "")
+            paramId?.let { id ->
+                initIcon = editRepository.getIcon(id)
+                _icon.emit(initIcon)
+            }
             remoteConnection.emit(connection)
         }
     }
@@ -215,7 +226,8 @@ class EditViewModel @Inject constructor(
                     if (isNew && editRepository.getConnection(con.id) != null) {
                         throw EditException.SaveCheck.DuplicatedIdException()
                     }
-                    editRepository.saveConnection(con)
+                    val currentIcon = icon.value
+                    editRepository.saveConnection(con, currentIcon)
 
                     // update permission
                     val grantPermissionUri = con.keyFileUri?.toUri()
@@ -223,6 +235,7 @@ class EditViewModel @Inject constructor(
 
                     currentId = con.id
                     initConnection = con
+                    initIcon = currentIcon
                 }
             }.onSuccess {
                 _navigateBack.emit(Unit)
@@ -231,6 +244,34 @@ class EditViewModel @Inject constructor(
             }.also {
                 _isBusy.emit(false)
             }
+        }
+    }
+
+    /**
+     * Select icon image. The icon is saved when the connection is saved.
+     * @param uri Content URI of the image (Photo Picker or SAF).
+     */
+    fun selectIcon(uri: Uri) {
+        viewModelScope.launch {
+            _isBusy.emit(true)
+            runCatching {
+                editRepository.createIconData(uri.toString())
+            }.onSuccess {
+                _icon.emit(it)
+            }.onFailure {
+                appRepository.sendMessage(AppMessage.Error(it))
+            }.also {
+                _isBusy.emit(false)
+            }
+        }
+    }
+
+    /**
+     * Use the default icon of the storage type.
+     */
+    fun resetIcon() {
+        viewModelScope.launch {
+            _icon.emit(null)
         }
     }
 
