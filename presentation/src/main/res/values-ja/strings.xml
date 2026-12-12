@@ -16,9 +16,10 @@
     <string name="general_copy_clipboard_message">クリップボードにコピーしました。</string>
     
     <!-- Home Screen -->
-    <string name="home_open_file">開く</string>
+    <string name="home_open_file_manager">ファイルマネージャーで開く</string>
     <string name="home_open_settings">設定</string>
     <string name="home_open_file_ng_message">接続情報を登録してください。</string>
+    <string name="home_open_file_manager_ng_message">対応するファイルマネージャーが見つかりません。</string>
     <string name="home_add_connection_input">入力</string>
     <string name="home_add_connection_search">検索</string>
     

@@ -18,6 +18,9 @@ sealed class AppMessage {
     /** No connection to open file */
     data object OpenFileNoConnection : AppMessage()
 
+    /** No file manager to open the storage */
+    data object FileManagerNotFound : AppMessage()
+
     // Host
 
     /** Local network permission denied */

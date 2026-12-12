@@ -16,9 +16,10 @@
     <string name="general_copy_clipboard_message">Copiado al portapapeles.</string>
     
     <!-- Home Screen -->
-    <string name="home_open_file">Abierto</string>
+    <string name="home_open_file_manager">Abrir en el gestor de archivos</string>
     <string name="home_open_settings">Ajustes</string>
     <string name="home_open_file_ng_message">Añade cualquier conexión.</string>
+    <string name="home_open_file_manager_ng_message">No se encontró ningún gestor de archivos compatible.</string>
     <string name="home_add_connection_input">Aporte</string>
     <string name="home_add_connection_search">Buscar</string>
     

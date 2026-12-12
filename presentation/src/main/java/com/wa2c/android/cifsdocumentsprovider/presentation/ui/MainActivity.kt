@@ -1,7 +1,6 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ui
 
 import android.content.Intent
-import android.net.Uri
 import android.os.Bundle
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -23,7 +22,6 @@ import androidx.navigation.compose.rememberNavController
 import androidx.work.ExistingWorkPolicy
 import androidx.work.OneTimeWorkRequest
 import androidx.work.WorkManager
-import com.wa2c.android.cifsdocumentsprovider.common.utils.mimeType
 import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.getCurrentReady
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
@@ -105,7 +103,6 @@ class MainActivity : AppCompatActivity() {
                         navController = navController,
                         showSendScreen = showSendScreen.value,
                         onSendUri = { uris, uri -> mainViewModel.sendUri(uris, uri) },
-                        onOpenFile = { startApp(it) },
                         onCloseApp = {
                             mainViewModel.clearUri()
                             workManager.cancelUniqueWork(SendWorker.WORKER_NAME)
@@ -153,31 +150,6 @@ class MainActivity : AppCompatActivity() {
     private fun showEditScreen(intent: Intent) {
         intent.getStorageId()?.let {
             mainViewModel.showEditScreen(it)
-        }
-    }
-
-    private fun startApp(uris: List<Uri>) {
-        if (uris.isEmpty()) {
-            return
-        } else if (uris.size == 1) {
-            // Single
-            val uri = uris.first()
-            val shareIntent: Intent = Intent().apply {
-                action = Intent.ACTION_SEND
-                putExtra(Intent.EXTRA_STREAM, uri)
-                type = uri.toString().mimeType
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(Intent.createChooser(shareIntent, null))
-        } else {
-            // Multiple
-            val shareIntent = Intent().apply {
-                action = Intent.ACTION_SEND_MULTIPLE
-                putParcelableArrayListExtra(Intent.EXTRA_STREAM, ArrayList(uris))
-                type = "*/*"
-                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            }
-            startActivity(Intent.createChooser(shareIntent, null))
         }
     }
 

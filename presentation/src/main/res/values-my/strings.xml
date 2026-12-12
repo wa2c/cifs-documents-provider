@@ -16,9 +16,10 @@
     <string name="general_copy_clipboard_message">ကလစ်ဘုတ်သို့ ကူးယူထားသည်</string>
     
     <!-- Home Screen -->
-    <string name="home_open_file">ဖွင့်ပါ</string>
+    <string name="home_open_file_manager">ဖိုင်မန်နေဂျာဖြင့် ဖွင့်ပါ</string>
     <string name="home_open_settings">ဆက်တင်များ</string>
     <string name="home_open_file_ng_message">ချိတ်ဆက်မှုတစ်ခုခုကို ထည့်ပါ</string>
+    <string name="home_open_file_manager_ng_message">ပံ့ပိုးထားသော ဖိုင်မန်နေဂျာ မတွေ့ပါ။</string>
     <string name="home_add_connection_input">ထည့်သွင်းမှု </string>
     <string name="home_add_connection_search">ရှာဖွေသည်</string>
     

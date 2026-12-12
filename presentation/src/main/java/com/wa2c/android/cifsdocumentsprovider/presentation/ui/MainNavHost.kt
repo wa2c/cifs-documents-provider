@@ -39,7 +39,6 @@ internal fun MainNavHost(
     navController: NavHostController,
     showSendScreen: Boolean,
     onSendUri: (List<Uri>, Uri) -> Unit,
-    onOpenFile: (List<Uri>) -> Unit,
     onCloseApp: () -> Unit,
 ) {
     NavHost(
@@ -51,9 +50,6 @@ internal fun MainNavHost(
             route = HomeScreenName,
         ) {
             HomeScreen(
-                onOpenFile = { uris ->
-                    onOpenFile(uris)
-                },
                 onNavigateSettings = {
                     navController.navigate(route = SettingsScreenName)
                 },

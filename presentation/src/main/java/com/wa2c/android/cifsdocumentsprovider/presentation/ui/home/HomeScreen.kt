@@ -1,9 +1,6 @@
 package com.wa2c.android.cifsdocumentsprovider.presentation.ui.home
 
 import android.content.res.Configuration
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -29,20 +26,22 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
 import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnectionIndex
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.labelRes
+import com.wa2c.android.cifsdocumentsprovider.presentation.ext.openFileManager
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.AppSnackbarHost
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.ConnectionIcon
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.DividerThin
@@ -57,28 +56,20 @@ import sh.calvin.reorderable.rememberReorderableLazyListState
 @Composable
 fun HomeScreen(
     viewModel: HomeViewModel = hiltViewModel(),
-    onOpenFile: (uris: List<Uri>) -> Unit,
     onNavigateSettings: () -> Unit,
     onNavigateEdit: (RemoteConnectionIndex?) -> Unit,
     onNavigateHost: () -> Unit,
 ) {
-    val fileOpenLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenMultipleDocuments()) { uris ->
-        logD(uris)
-        onOpenFile(uris)
-    }
+    val context = LocalContext.current
     val connectionList = viewModel.connectionListFlow.collectAsStateWithLifecycle(emptyList())
 
     HomeScreenContainer(
         connectionList = connectionList.value,
-        onClickMenuOpenFile = {
-            if (connectionList.value.isNotEmpty()) {
-                try {
-                    fileOpenLauncher.launch(arrayOf("*/*"))
-                } catch (e: Exception) {
-                    viewModel.sendMessage(AppMessage.Error(e))
-                }
-            } else {
+        onClickMenuOpenFileManager = {
+            if (connectionList.value.isEmpty()) {
                 viewModel.sendMessage(AppMessage.OpenFileNoConnection)
+            } else if (!context.openFileManager()) {
+                viewModel.sendMessage(AppMessage.FileManagerNotFound)
             }
         },
         onClickMenuSettings = { onNavigateSettings() },
@@ -95,7 +86,7 @@ fun HomeScreen(
 @Composable
 fun HomeScreenContainer(
     connectionList: List<RemoteConnectionIndex>,
-    onClickMenuOpenFile: () -> Unit,
+    onClickMenuOpenFileManager: () -> Unit,
     onClickMenuSettings: () -> Unit,
     onClickItem: (RemoteConnectionIndex) -> Unit,
     onClickAddItem: () -> Unit,
@@ -105,15 +96,21 @@ fun HomeScreenContainer(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(id = R.string.app_name)) },
+                title = {
+                    Text(
+                        text = stringResource(id = R.string.app_name),
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                },
                 colors = getAppTopAppBarColors(),
                 actions = {
                     IconButton(
-                        onClick = { onClickMenuOpenFile() }
+                        onClick = { onClickMenuOpenFileManager() }
                     ) {
                         Icon(
-                            imageVector = ImageVector.vectorResource(id = R.drawable.ic_share),
-                            contentDescription = stringResource(id = R.string.home_open_file),
+                            imageVector = ImageVector.vectorResource(id = R.drawable.ic_folder),
+                            contentDescription = stringResource(id = R.string.home_open_file_manager),
                         )
                     }
                     IconButton(
@@ -297,7 +294,7 @@ private fun HomeScreenContainerPreview() {
             onClickAddItem = {},
             onClickSearchItem = {},
             onDragAndDrop = { _, _ -> },
-            onClickMenuOpenFile = {},
+            onClickMenuOpenFileManager = {},
             onClickMenuSettings = {},
         )
     }

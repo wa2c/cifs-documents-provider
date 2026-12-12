@@ -16,9 +16,10 @@
     <string name="general_copy_clipboard_message">Copied to clipboard.</string>
     
     <!-- Home Screen -->
-    <string name="home_open_file">Open</string>
+    <string name="home_open_file_manager">Open in file manager</string>
     <string name="home_open_settings">Settings</string>
     <string name="home_open_file_ng_message">Add any connection.</string>
+    <string name="home_open_file_manager_ng_message">No supported file manager found.</string>
     <string name="home_add_connection_input">Input</string>
     <string name="home_add_connection_search">Search</string>
     

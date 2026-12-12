@@ -16,9 +16,10 @@
     <string name="general_copy_clipboard_message">In Zwischenablage kopiert.</string>
     
     <!-- Home Screen -->
-    <string name="home_open_file">Öffnen</string>
+    <string name="home_open_file_manager">Im Dateimanager öffnen</string>
     <string name="home_open_settings">Einstellungen</string>
     <string name="home_open_file_ng_message">Beliebige Verbindung hinzufügen.</string>
+    <string name="home_open_file_manager_ng_message">Kein unterstützter Dateimanager gefunden.</string>
     <string name="home_add_connection_input">Eingabe</string>
     <string name="home_add_connection_search">Suche</string>
     

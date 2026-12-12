@@ -16,9 +16,10 @@
     <string name="general_copy_clipboard_message">Skopírované do schránky.</string>
     
     <!-- Home Screen -->
-    <string name="home_open_file">Otvoriť</string>
+    <string name="home_open_file_manager">Otvoriť v správcovi súborov</string>
     <string name="home_open_settings">Nastavenie</string>
     <string name="home_open_file_ng_message">Pridajte pripojenie.</string>
+    <string name="home_open_file_manager_ng_message">Nenašiel sa podporovaný správca súborov.</string>
     <string name="home_add_connection_input">Vstup</string>
     <string name="home_add_connection_search">Vyhľadávanie</string>
     

@@ -16,9 +16,10 @@
     <string name="general_copy_clipboard_message">Скопировано в буфер обмена.</string>
     
     <!-- Home Screen -->
-    <string name="home_open_file">Открыть</string>
+    <string name="home_open_file_manager">Открыть в файловом менеджере</string>
     <string name="home_open_settings">Настройки</string>
     <string name="home_open_file_ng_message">Добавить соединение.</string>
+    <string name="home_open_file_manager_ng_message">Поддерживаемый файловый менеджер не найден.</string>
     <string name="home_add_connection_input">Ввод</string>
     <string name="home_add_connection_search">Поиск</string>
     

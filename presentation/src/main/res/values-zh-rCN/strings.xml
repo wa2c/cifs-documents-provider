@@ -16,9 +16,10 @@
     <string name="general_copy_clipboard_message">已复制到剪贴板</string>
     
     <!-- Home Screen -->
-    <string name="home_open_file">打开</string>
+    <string name="home_open_file_manager">在文件管理器中打开</string>
     <string name="home_open_settings">设置</string>
     <string name="home_open_file_ng_message">请先添加一个连接。</string>
+    <string name="home_open_file_manager_ng_message">未找到支持的文件管理器。</string>
     <string name="home_add_connection_input">输入</string>
     <string name="home_add_connection_search">搜索</string>
     

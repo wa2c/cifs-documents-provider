@@ -2,10 +2,12 @@ package com.wa2c.android.cifsdocumentsprovider.presentation.ext
 
 import android.Manifest
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.provider.DocumentsContract
 import android.text.format.DateUtils
 import android.text.format.Formatter
 import androidx.core.content.ContextCompat
@@ -13,6 +15,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
+import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
+import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
+import com.wa2c.android.cifsdocumentsprovider.common.values.URI_AUTHORITY
 import com.wa2c.android.cifsdocumentsprovider.domain.model.SendData
 import com.wa2c.android.cifsdocumentsprovider.domain.model.SendDataState
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.MainActivity
@@ -104,4 +109,38 @@ fun Context.createAuthenticatePendingIntent(id: String): PendingIntent {
 
 fun Intent.getStorageId(): String? {
     return getStringExtra("STORAGE_ID")
+}
+
+/** Package names of the system file manager (DocumentsUI) */
+private val documentsUiPackages = listOf(
+    "com.google.android.documentsui",
+    "com.android.documentsui",
+)
+
+/**
+ * Open the storage root in a file manager.
+ * The system file manager is preferred, because other file managers may open this app instead of the storage.
+ * @return False if no file manager can open it.
+ */
+fun Context.openFileManager(): Boolean {
+    val intent = Intent(Intent.ACTION_VIEW).apply {
+        setDataAndType(
+            DocumentsContract.buildRootUri(URI_AUTHORITY, URI_AUTHORITY), // Root ID is same as the authority
+            DocumentsContract.Root.MIME_TYPE_ITEM,
+        )
+        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    }
+    // null: any app
+    return (documentsUiPackages + null).any { packageName ->
+        try {
+            startActivity(Intent(intent).setPackage(packageName))
+            true
+        } catch (e: ActivityNotFoundException) {
+            logD(e)
+            false
+        } catch (e: SecurityException) {
+            logW(e)
+            false
+        }
+    }
 }

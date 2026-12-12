@@ -16,9 +16,10 @@
     <string name="general_copy_clipboard_message">클립보드에 복사되었습니다.</string>
     
     <!-- Home Screen -->
-    <string name="home_open_file">열기</string>
+    <string name="home_open_file_manager">파일 관리자에서 열기</string>
     <string name="home_open_settings">설정</string>
     <string name="home_open_file_ng_message">접속 정보를 등록해 주세요.</string>
+    <string name="home_open_file_manager_ng_message">지원되는 파일 관리자를 찾을 수 없습니다.</string>
     <string name="home_add_connection_input">입력</string>
     <string name="home_add_connection_search">검색</string>
     

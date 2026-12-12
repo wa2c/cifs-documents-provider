@@ -16,9 +16,10 @@
     <string name="general_copy_clipboard_message">نسخ إلى الحافظة.</string>
     
     <!-- Home Screen -->
-    <string name="home_open_file">فتح</string>
+    <string name="home_open_file_manager">فتح في مدير الملفات</string>
     <string name="home_open_settings">الإعدادات</string>
     <string name="home_open_file_ng_message">أضف أي إتصال</string>
+    <string name="home_open_file_manager_ng_message">لم يتم العثور على مدير ملفات مدعوم.</string>
     <string name="home_add_connection_input">مدخل</string>
     <string name="home_add_connection_search">يبحث</string>
     
