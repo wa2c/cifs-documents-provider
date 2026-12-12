@@ -12,6 +12,7 @@ import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
@@ -66,6 +67,7 @@ import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.ConnectionResult
 import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnection
+import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageIcon
 import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageUri
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.IconInputType
@@ -90,6 +92,7 @@ import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.In
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputOption
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.InputText
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.KeyInputDialog
+import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.PresetIconDialog
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.SectionTitle
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.SubsectionTitle
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.edit.components.UriText
@@ -113,6 +116,7 @@ fun EditScreen(
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showBackConfirmationDialog by remember { mutableStateOf(false) }
     var showKeyInputDialog by remember { mutableStateOf(false) }
+    var showPresetIconDialog by remember { mutableStateOf(false) }
     var showKeyImportWarningDialog by remember { mutableStateOf(false) }
     var showKnownHostDialog by remember { mutableStateOf(false) }
 
@@ -148,6 +152,9 @@ fun EditScreen(
         onSelectIcon = {
             try {
                 when (it) {
+                    IconInputType.PRESET -> {
+                        showPresetIconDialog = true
+                    }
                     IconInputType.IMAGE_PICKER -> {
                         iconImagePickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                     }
@@ -234,6 +241,20 @@ fun EditScreen(
         ) {
             Text(stringResource(id = R.string.edit_back_confirmation_message))
         }
+    }
+
+    // Preset icon dialog
+    if (showPresetIconDialog) {
+        PresetIconDialog(
+            selected = (viewModel.icon.collectAsStateWithLifecycle().value as? StorageIcon.Preset)?.preset,
+            onSelect = {
+                viewModel.selectPresetIcon(it)
+                showPresetIconDialog = false
+            },
+            onDismiss = {
+                showPresetIconDialog = false
+            }
+        )
     }
 
     // Key input dialog
@@ -328,7 +349,7 @@ private fun EditScreenContainer(
     isBusy: Boolean,
     connectionState: MutableState<RemoteConnection>,
     connectionResult: ConnectionResult?,
-    icon: ByteArray?,
+    icon: StorageIcon,
     onSelectIcon: (IconInputType) -> Unit,
     onClickBack: () -> Unit,
     onClickDelete: () -> Unit,
@@ -458,13 +479,24 @@ private fun EditScreenContainer(
                     }
 
                     // Icon
-                    InputIcon(
-                        title = stringResource(id = R.string.edit_icon_title),
-                        icon = icon,
-                        storage = connectionState.value.storage,
-                        enabled = !isBusy,
-                        onSelect = onSelectIcon,
-                    )
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        InputIcon(
+                            title = stringResource(id = R.string.edit_icon_title),
+                            icon = icon,
+                            storage = connectionState.value.storage,
+                            enabled = !isBusy,
+                            onSelect = onSelectIcon,
+                        )
+                        if (icon is StorageIcon.Image) {
+                            Text(
+                                text = stringResource(R.string.edit_icon_input_notice_image),
+                                modifier = Modifier
+                                    .padding(Theme.Sizes.S)
+                            )
+                        }
+                    }
 
                     SectionTitle(
                         text = stringResource(id = R.string.edit_settings_section_title),
@@ -809,7 +841,7 @@ private fun EditScreenPreview() {
             isNew = true,
             isBusy = false,
             connectionResult = null,
-            icon = null,
+            icon = StorageIcon.Default,
             onSelectIcon = {},
             connectionState = mutableStateOf(RemoteConnection(id = "test", host = "pc1")),
             onClickBack = {},

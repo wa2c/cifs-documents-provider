@@ -1,6 +1,7 @@
 package com.wa2c.android.cifsdocumentsprovider.domain.model
 
 import android.os.Parcelable
+import com.wa2c.android.cifsdocumentsprovider.common.values.StorageIconPreset
 import kotlinx.parcelize.Parcelize
 
 /**
@@ -20,4 +21,6 @@ data class RemoteFile(
     val lastModified: Long = 0,
     /** True if directory */
     val isDirectory: Boolean,
+    /** Preset icon (connection only) */
+    val iconPreset: StorageIconPreset? = null,
 ) : Parcelable

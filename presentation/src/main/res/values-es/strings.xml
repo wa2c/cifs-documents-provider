@@ -30,9 +30,11 @@
     <string name="edit_name_hint">Nombre de host si está vacío</string>
     <string name="edit_storage_title">Almacenamiento</string>
     <string name="edit_icon_title">Icono</string>
+    <string name="edit_icon_input_preset">Seleccione entre los ajustes preestablecidos</string>
     <string name="edit_icon_input_image">Seleccione entre imágenes</string>
     <string name="edit_icon_input_file">Seleccionar de archivos</string>
     <string name="edit_icon_input_default">Usar icono predeterminado</string>
+    <string name="edit_icon_input_notice_image">El selector mostrará el icono predeterminado.</string>
     <string name="edit_settings_section_title">Ajustes</string>
     <string name="edit_domain_title">Dominio</string>
     <string name="edit_domain_hint">Introduzca la información según sea necesario.</string>

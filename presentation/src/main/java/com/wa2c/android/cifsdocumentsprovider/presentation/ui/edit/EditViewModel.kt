@@ -7,9 +7,11 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.wa2c.android.cifsdocumentsprovider.common.exception.EditException
 import com.wa2c.android.cifsdocumentsprovider.common.utils.generateUUID
+import com.wa2c.android.cifsdocumentsprovider.common.values.StorageIconPreset
 import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.ConnectionResult
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnection
+import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageIcon
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.AppRepository
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.EditRepository
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.EditScreenParamHost
@@ -52,16 +54,16 @@ class EditViewModel @Inject constructor(
     val isNew: Boolean
         get() = paramId.isNullOrEmpty()
 
-    /** Init icon data (PNG). Null if the icon of the storage type is used. */
-    private var initIcon: ByteArray? = null
+    /** Init icon */
+    private var initIcon: StorageIcon = StorageIcon.Default
 
-    /** Current icon data (PNG). Null if the icon of the storage type is used. */
-    private val _icon = MutableStateFlow<ByteArray?>(null)
+    /** Current icon */
+    private val _icon = MutableStateFlow<StorageIcon>(StorageIcon.Default)
     val icon = _icon.asStateFlow()
 
     /** True if data changed */
     val isChanged: Boolean
-        get() = isNew || initConnection != remoteConnection.value || initIcon !== icon.value
+        get() = isNew || initConnection != remoteConnection.value || initIcon != icon.value
 
     init {
         viewModelScope.launch {
@@ -257,7 +259,7 @@ class EditViewModel @Inject constructor(
             runCatching {
                 editRepository.createIconData(uri.toString())
             }.onSuccess {
-                _icon.emit(it)
+                _icon.emit(StorageIcon.Image(it))
             }.onFailure {
                 appRepository.sendMessage(AppMessage.Error(it))
             }.also {
@@ -267,11 +269,20 @@ class EditViewModel @Inject constructor(
     }
 
     /**
+     * Select preset icon. The icon is saved when the connection is saved.
+     */
+    fun selectPresetIcon(preset: StorageIconPreset) {
+        viewModelScope.launch {
+            _icon.emit(StorageIcon.Preset(preset))
+        }
+    }
+
+    /**
      * Use the default icon of the storage type.
      */
     fun resetIcon() {
         viewModelScope.launch {
-            _icon.emit(null)
+            _icon.emit(StorageIcon.Default)
         }
     }
 

@@ -19,21 +19,21 @@ import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
+import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageIcon
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.iconRes
 
 /**
- * Connection icon. Shows the icon of the storage type if [iconData] is null or invalid.
- * @param iconData Icon data (PNG)
+ * Connection icon. Shows the icon of the storage type if [icon] is default or the image is invalid.
  */
 @Composable
 fun ConnectionIcon(
     storage: StorageType,
-    iconData: ByteArray?,
+    icon: StorageIcon,
     modifier: Modifier = Modifier,
     size: Dp = 40.dp,
 ) {
-    val bitmap = remember(iconData) {
-        iconData?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
+    val bitmap = remember(icon) {
+        (icon as? StorageIcon.Image)?.data?.let { BitmapFactory.decodeByteArray(it, 0, it.size)?.asImageBitmap() }
     }
 
     Box(
@@ -50,8 +50,9 @@ fun ConnectionIcon(
                     .clip(RoundedCornerShape(size / 5)),
             )
         } else {
+            val iconRes = (icon as? StorageIcon.Preset)?.preset?.iconRes ?: storage.iconRes
             Icon(
-                imageVector = ImageVector.vectorResource(storage.iconRes),
+                imageVector = ImageVector.vectorResource(iconRes),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(0.8f),
             )

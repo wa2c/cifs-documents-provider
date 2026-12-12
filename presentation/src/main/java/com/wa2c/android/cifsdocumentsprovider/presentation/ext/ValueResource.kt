@@ -9,6 +9,7 @@ import com.wa2c.android.cifsdocumentsprovider.common.exception.EditException
 import com.wa2c.android.cifsdocumentsprovider.common.values.HostSortType
 import com.wa2c.android.cifsdocumentsprovider.common.values.PopupMessageType
 import com.wa2c.android.cifsdocumentsprovider.common.values.ProtocolType
+import com.wa2c.android.cifsdocumentsprovider.common.values.StorageIconPreset
 import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
 import com.wa2c.android.cifsdocumentsprovider.common.values.ThumbnailType
 import com.wa2c.android.cifsdocumentsprovider.common.values.UiTheme
@@ -129,9 +130,36 @@ val ProtocolType.iconRes: Int
         ProtocolType.SFTP -> R.drawable.ic_storage_sftp
     }
 
+/** Icon of the preset */
+val StorageIconPreset.iconRes: Int
+    @DrawableRes
+    get() = when (this) {
+        StorageIconPreset.FOLDER -> R.drawable.ic_storage_preset_folder
+        StorageIconPreset.FOLDER_CHECK -> R.drawable.ic_storage_preset_folder_check
+        StorageIconPreset.FOLDER_LIMITED -> R.drawable.ic_storage_preset_folder_limited
+        StorageIconPreset.SERVER -> R.drawable.ic_storage_preset_server
+        StorageIconPreset.STORAGE -> R.drawable.ic_storage_preset_storage
+        StorageIconPreset.COMPUTER -> R.drawable.ic_storage_preset_computer
+        StorageIconPreset.LAPTOP -> R.drawable.ic_storage_preset_laptop
+        StorageIconPreset.ROUTER -> R.drawable.ic_storage_preset_router
+        StorageIconPreset.CLOUD -> R.drawable.ic_storage_preset_cloud
+        StorageIconPreset.GLOBE -> R.drawable.ic_storage_preset_globe
+        StorageIconPreset.HOME -> R.drawable.ic_storage_preset_home
+        StorageIconPreset.WORK -> R.drawable.ic_storage_preset_work
+        StorageIconPreset.SHARED_FOLDER -> R.drawable.ic_storage_preset_shared_folder
+        StorageIconPreset.PHOTO -> R.drawable.ic_storage_preset_photo
+        StorageIconPreset.VIDEO -> R.drawable.ic_storage_preset_video
+        StorageIconPreset.MUSIC -> R.drawable.ic_storage_preset_music
+        StorageIconPreset.DOCUMENT -> R.drawable.ic_storage_preset_document
+        StorageIconPreset.ARCHIVE -> R.drawable.ic_storage_preset_archive
+        StorageIconPreset.LOCK -> R.drawable.ic_storage_preset_lock
+        StorageIconPreset.FAVORITE -> R.drawable.ic_storage_preset_favorite
+    }
+
 val IconInputType.labelRes: Int
     @StringRes
     get() = when (this) {
+        IconInputType.PRESET -> R.string.edit_icon_input_preset
         IconInputType.IMAGE_PICKER -> R.string.edit_icon_input_image
         IconInputType.FILE_PICKER -> R.string.edit_icon_input_file
         IconInputType.DEFAULT -> R.string.edit_icon_input_default

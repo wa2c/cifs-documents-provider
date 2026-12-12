@@ -30,9 +30,11 @@
     <string name="edit_name_hint">Host name if empty</string>
     <string name="edit_storage_title">Storage</string>
     <string name="edit_icon_title">Icon</string>
+    <string name="edit_icon_input_preset">Select from presets</string>
     <string name="edit_icon_input_image">Select from images</string>
     <string name="edit_icon_input_file">Select from files</string>
     <string name="edit_icon_input_default">Use default icon</string>
+    <string name="edit_icon_input_notice_image">The picker will display the default icon.</string>
     <string name="edit_settings_section_title">Settings</string>
     <string name="edit_domain_title">Domain</string>
     <string name="edit_domain_hint">Input as needed</string>

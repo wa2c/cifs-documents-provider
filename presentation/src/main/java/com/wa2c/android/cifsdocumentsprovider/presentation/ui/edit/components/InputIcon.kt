@@ -22,6 +22,7 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
+import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageIcon
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.IconInputType
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.labelRes
 import com.wa2c.android.cifsdocumentsprovider.presentation.ui.common.ConnectionIcon
@@ -39,7 +40,7 @@ private val LabelTopSpace = 8.dp
 @Composable
 fun InputIcon(
     title: String,
-    icon: ByteArray?,
+    icon: StorageIcon,
     storage: StorageType,
     enabled: Boolean = true,
     onSelect: (IconInputType) -> Unit,
@@ -59,7 +60,7 @@ fun InputIcon(
         OutlinedTextFieldDefaults.DecorationBox(
             value = " ", // Non-empty value keeps the label minimized on the outline
             innerTextField = {
-                ConnectionIcon(storage = storage, iconData = icon, size = EditIconSize)
+                ConnectionIcon(storage = storage, icon = icon, size = EditIconSize)
             },
             enabled = enabled,
             singleLine = true,
@@ -73,7 +74,7 @@ fun InputIcon(
             onDismissRequest = { expanded = false },
         ) {
             IconInputType.entries
-                .filter { it != IconInputType.DEFAULT || icon != null }
+                .filter { it != IconInputType.DEFAULT || icon != StorageIcon.Default }
                 .forEach {
                     DropdownMenuItem(
                         text = { Text(text = stringResource(id = it.labelRes)) },
@@ -98,7 +99,7 @@ private fun InputIconPreview() {
     Theme.AppTheme {
         InputIcon(
             title = "Icon",
-            icon = null,
+            icon = StorageIcon.Default,
             storage = StorageType.APACHE_SFTP,
         ) {
         }

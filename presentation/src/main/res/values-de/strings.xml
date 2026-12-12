@@ -30,9 +30,11 @@
     <string name="edit_name_hint">Hostname, falls leer</string>
     <string name="edit_storage_title">Speicher</string>
     <string name="edit_icon_title">Symbol</string>
+    <string name="edit_icon_input_preset">Aus Voreinstellungen auswählen</string>
     <string name="edit_icon_input_image">Aus Bildern auswählen</string>
     <string name="edit_icon_input_file">Aus Dateien auswählen</string>
     <string name="edit_icon_input_default">Standard-Symbol verwenden</string>
+    <string name="edit_icon_input_notice_image">Im Auswahlmenü wird das Standardsymbol angezeigt.</string>
     <string name="edit_settings_section_title">Einstellungen</string>
     <string name="edit_domain_title">Domain</string>
     <string name="edit_domain_hint">Eingabe wie benötigt</string>

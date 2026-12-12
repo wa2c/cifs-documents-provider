@@ -16,10 +16,12 @@ import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toDomai
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toEntityModel
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toModel
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toStorageRequest
+import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toStorageIcon
 import com.wa2c.android.cifsdocumentsprovider.domain.model.ConnectionResult
 import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnection
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
+import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageIcon
 import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageUri
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.withContext
@@ -53,11 +55,11 @@ class EditRepository @Inject internal constructor(
     }
 
     /**
-     * Get the icon data (PNG) of the connection. Null if not set.
+     * Get the icon of the connection.
      */
-    suspend fun getIcon(id: String): ByteArray? {
+    suspend fun getIcon(id: String): StorageIcon {
         return withContext(dispatcher) {
-            connectionSettingDao.getEntity(id)?.icon
+            connectionSettingDao.getEntity(id)?.toStorageIcon() ?: StorageIcon.Default
         }
     }
 
@@ -74,9 +76,9 @@ class EditRepository @Inject internal constructor(
 
     /**
      * Save connection
-     * @param icon Icon data (PNG). Null to use the icon of the storage type.
+     * @param icon Icon of the connection.
      */
-    suspend fun saveConnection(connection: RemoteConnection, icon: ByteArray?) {
+    suspend fun saveConnection(connection: RemoteConnection, icon: StorageIcon) {
         logD("saveConnection: connection=$connection")
         withContext(dispatcher) {
             val storageConnection = connection.toDataModel()

@@ -30,9 +30,11 @@
     <string name="edit_name_hint">입력하지 않으면 호스트 사용</string>
     <string name="edit_storage_title">스토리지</string>
     <string name="edit_icon_title">상</string>
+    <string name="edit_icon_input_preset">프리셋에서 선택</string>
     <string name="edit_icon_input_image">이미지에서 선택하세요</string>
     <string name="edit_icon_input_file">파일에서 선택하세요</string>
     <string name="edit_icon_input_default">기본 아이콘을 사용하세요</string>
+    <string name="edit_icon_input_notice_image">선택기에는 기본 아이콘이 표시됩니다.</string>
     <string name="edit_settings_section_title">설정</string>
     <string name="edit_domain_title">도메인</string>
     <string name="edit_domain_hint">필요 시 입력</string>

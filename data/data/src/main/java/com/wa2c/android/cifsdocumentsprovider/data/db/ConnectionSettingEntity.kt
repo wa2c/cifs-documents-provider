@@ -32,6 +32,9 @@ data class ConnectionSettingEntity(
     @Serializable(with = Base64ByteArraySerializer::class)
     @ColumnInfo(name = "icon", typeAffinity = ColumnInfo.BLOB)
     val icon: ByteArray? = null,
+    /** Preset icon value. Null if not set. */
+    @ColumnInfo(name = "icon_preset")
+    val iconPreset: String? = null,
     /** Data (Encrypted) */
     @ColumnInfo(name = "data")
     val data: String,
@@ -53,6 +56,7 @@ data class ConnectionSettingEntity(
                 data == other.data &&
                 sortOrder == other.sortOrder &&
                 icon.contentEquals(other.icon) &&
+                iconPreset == other.iconPreset &&
                 modifiedDate == other.modifiedDate
     }
 
@@ -64,6 +68,7 @@ data class ConnectionSettingEntity(
         result = 31 * result + data.hashCode()
         result = 31 * result + sortOrder
         result = 31 * result + icon.contentHashCode()
+        result = 31 * result + (iconPreset?.hashCode() ?: 0)
         result = 31 * result + modifiedDate.hashCode()
         return result
     }

@@ -2,11 +2,11 @@
   "formatVersion": 1,
   "database": {
     "version": 3,
-    "identityHash": "c59a4657e0ec786affcc5bf611b51c11",
+    "identityHash": "3f52ff40bae568ee4f0534ca6c784adf",
     "entities": [
       {
         "tableName": "connection_setting",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `type` TEXT NOT NULL, `uri` TEXT NOT NULL, `icon` BLOB, `data` TEXT NOT NULL, `sort_order` INTEGER NOT NULL, `modified_date` INTEGER NOT NULL, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` TEXT NOT NULL, `name` TEXT NOT NULL, `type` TEXT NOT NULL, `uri` TEXT NOT NULL, `icon` BLOB, `icon_preset` TEXT, `data` TEXT NOT NULL, `sort_order` INTEGER NOT NULL, `modified_date` INTEGER NOT NULL, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -36,6 +36,11 @@
             "fieldPath": "icon",
             "columnName": "icon",
             "affinity": "BLOB"
+          },
+          {
+            "fieldPath": "iconPreset",
+            "columnName": "icon_preset",
+            "affinity": "TEXT"
           },
           {
             "fieldPath": "data",
@@ -77,7 +82,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'c59a4657e0ec786affcc5bf611b51c11')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, '3f52ff40bae568ee4f0534ca6c784adf')"
     ]
   }
 }

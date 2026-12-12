@@ -30,9 +30,11 @@
     <string name="edit_name_hint">未入力の場合はホスト</string>
     <string name="edit_storage_title">ストレージ</string>
     <string name="edit_icon_title">アイコン</string>
+    <string name="edit_icon_input_preset">プリセットから選択</string>
     <string name="edit_icon_input_image">画像から選択</string>
     <string name="edit_icon_input_file">ファイルから選択</string>
-    <string name="edit_icon_input_default">標準のアイコンに戻す</string>
+    <string name="edit_icon_input_default">デフォルトアイコンに戻す</string>
+    <string name="edit_icon_input_notice_image">ピッカーにはデフォルトアイコンを表示します。</string>
     <string name="edit_settings_section_title">設定</string>
     <string name="edit_domain_title">ドメイン</string>
     <string name="edit_domain_hint">必要に応じて入力</string>

@@ -5,6 +5,7 @@ import android.webkit.MimeTypeMap
 import androidx.core.net.toUri
 import com.wa2c.android.cifsdocumentsprovider.common.utils.generateUUID
 import com.wa2c.android.cifsdocumentsprovider.common.utils.mimeType
+import com.wa2c.android.cifsdocumentsprovider.common.values.StorageIconPreset
 import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
 import com.wa2c.android.cifsdocumentsprovider.common.values.ThumbnailType
 import com.wa2c.android.cifsdocumentsprovider.data.EncryptUtils
@@ -19,6 +20,7 @@ import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnectionIndex
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
 import com.wa2c.android.cifsdocumentsprovider.domain.model.SendData
 import com.wa2c.android.cifsdocumentsprovider.domain.model.SendDataState
+import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageIcon
 import com.wa2c.android.cifsdocumentsprovider.domain.model.StorageUri
 import kotlinx.serialization.json.Json
 import java.util.Date
@@ -67,8 +69,18 @@ internal object DomainMapper {
             name = name,
             storage = StorageType.findByValue(type) ?: StorageType.default,
             uri = uri,
-            icon = icon,
+            icon = toStorageIcon(),
         )
+    }
+
+    /**
+     * Convert db model to icon model.
+     */
+    fun ConnectionSettingEntity.toStorageIcon(): StorageIcon {
+        val iconData = icon
+        return StorageIconPreset.findByValue(iconPreset)?.let { StorageIcon.Preset(it) }
+            ?: iconData?.let { StorageIcon.Image(it) }
+            ?: StorageIcon.Default
     }
 
     /**
@@ -82,6 +94,7 @@ internal object DomainMapper {
             uri = StorageUri(uri),
             lastModified = modifiedDate,
             isDirectory = true,
+            iconPreset = StorageIconPreset.findByValue(iconPreset),
         )
     }
 
@@ -91,7 +104,7 @@ internal object DomainMapper {
     fun StorageConnection.toEntityModel(
         sortOrder: Int,
         modifiedDate: Date,
-        icon: ByteArray?,
+        icon: StorageIcon,
     ): ConnectionSettingEntity {
         return ConnectionSettingEntity(
             id = this.id,
@@ -101,7 +114,8 @@ internal object DomainMapper {
             data = EncryptUtils.encrypt(formatter.encodeToString(this), BuildConfig.K)  ,
             sortOrder = sortOrder,
             modifiedDate = modifiedDate.time,
-            icon = icon,
+            icon = (icon as? StorageIcon.Image)?.data,
+            iconPreset = (icon as? StorageIcon.Preset)?.preset?.value,
         )
     }
 

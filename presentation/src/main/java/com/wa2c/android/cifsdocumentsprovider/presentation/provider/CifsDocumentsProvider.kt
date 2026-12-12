@@ -430,6 +430,7 @@ class CifsDocumentsProvider : DocumentsProvider() {
 
     @DrawableRes
     private fun getConnectionIconRes(file: RemoteFile): Int {
+        file.iconPreset?.let { return it.iconRes }
         return ProtocolType.entries
             .firstOrNull { file.uri.text.startsWith(it.schema + URI_START, ignoreCase = true) }
             ?.iconRes

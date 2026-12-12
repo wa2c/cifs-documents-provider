@@ -222,7 +222,7 @@ private fun ConnectionItem(
     ) {
         ConnectionIcon(
             storage = connection.storage,
-            iconData = connection.icon,
+            icon = connection.icon,
         )
 
         Column(

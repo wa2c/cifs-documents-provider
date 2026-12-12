@@ -30,9 +30,11 @@
     <string name="edit_name_hint">Хост пустой</string>
     <string name="edit_storage_title">Хранилище</string>
     <string name="edit_icon_title">Икона</string>
+    <string name="edit_icon_input_preset">Выберите из предустановленных настроек</string>
     <string name="edit_icon_input_image">Выберите из изображений</string>
     <string name="edit_icon_input_file">Выберите из файлов</string>
     <string name="edit_icon_input_default">Использовать значок по умолчанию</string>
+    <string name="edit_icon_input_notice_image">В окне выбора будет отображаться значок по умолчанию.</string>
     <string name="edit_settings_section_title">Настройки</string>
     <string name="edit_domain_title">Домен</string>
     <string name="edit_domain_hint">Введите если нужно</string>
