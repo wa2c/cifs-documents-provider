@@ -64,6 +64,11 @@ class MainActivity : AppCompatActivity() {
 
         AppCompatDelegate.setDefaultNightMode(mainViewModel.uiThemeFlow.value.mode) // Set theme
 
+        // Skip on recreation (navigation state is restored)
+        if (savedInstanceState == null) {
+            showEditScreen(intent)
+        }
+
         setContent {
             val navController = rememberNavController()
             DisposableEffect(navController) {
@@ -139,6 +144,13 @@ class MainActivity : AppCompatActivity() {
 
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
+        showEditScreen(intent)
+    }
+
+    /**
+     * Show edit screen if the intent has a storage ID. (from authentication error)
+     */
+    private fun showEditScreen(intent: Intent) {
         intent.getStorageId()?.let {
             mainViewModel.showEditScreen(it)
         }

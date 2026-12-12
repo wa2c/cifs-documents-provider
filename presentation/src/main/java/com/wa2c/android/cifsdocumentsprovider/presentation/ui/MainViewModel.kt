@@ -9,11 +9,11 @@ import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.AppRepository
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.SendRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -36,8 +36,8 @@ class MainViewModel @Inject constructor(
     /** True if showing send screen */
     val showSend = sendRepository.sendDataList.map { it.isNotEmpty() }.distinctUntilChanged()
 
-    private val _showEdit =  MutableSharedFlow<String>()
-    val showEdit = _showEdit.asSharedFlow()
+    private val _showEdit = Channel<String>(Channel.CONFLATED)
+    val showEdit = _showEdit.receiveAsFlow()
 
     /**
      * Send URI
@@ -57,9 +57,7 @@ class MainViewModel @Inject constructor(
     }
 
     fun showEditScreen(storageId: String) {
-        viewModelScope.launch {
-            _showEdit.emit(storageId)
-        }
+        _showEdit.trySend(storageId)
     }
 
     /**
