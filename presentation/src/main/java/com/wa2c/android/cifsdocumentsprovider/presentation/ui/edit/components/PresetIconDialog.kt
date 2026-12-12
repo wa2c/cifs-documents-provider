@@ -72,6 +72,7 @@ fun PresetIconDialog(
                     Icon(
                         imageVector = ImageVector.vectorResource(preset.iconRes),
                         contentDescription = preset.value,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.fillMaxSize(0.6f),
                     )
                 }
