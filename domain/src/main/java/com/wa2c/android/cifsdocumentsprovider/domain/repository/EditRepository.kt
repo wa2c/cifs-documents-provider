@@ -130,6 +130,22 @@ class EditRepository @Inject internal constructor(
     }
 
     /**
+     * Get the connection whose folder is the home directory on the server.
+     * @return Null if the home directory is not available.
+     */
+    suspend fun getHomeConnection(connection: RemoteConnection): RemoteConnection? {
+        logD("getHomeConnection: ${connection.uri}")
+        return withContext(dispatcher) {
+            val request = connection.toDataModel().toStorageRequest()
+            try {
+                storageClientManager.getHomePath(request)?.let { connection.copy(folder = it) }
+            } finally {
+                storageClientManager.removeCache(request)
+            }
+        }
+    }
+
+    /**
      * Check setting connectivity.
      */
     suspend fun checkConnection(connection: RemoteConnection): ConnectionResult {

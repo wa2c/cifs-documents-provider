@@ -1,11 +1,15 @@
 package com.wa2c.android.cifsdocumentsprovider.data.storage.apache
 
+import com.jcraft.jsch.ChannelSftp
+import com.jcraft.jsch.SftpException
+import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.CONNECTION_TIMEOUT
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageConnection
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.apache.commons.vfs2.FileSystemOptions
 import org.apache.commons.vfs2.provider.sftp.BytesIdentityInfo
+import org.apache.commons.vfs2.provider.sftp.SftpClientFactory
 import org.apache.commons.vfs2.provider.sftp.SftpFileSystemConfigBuilder
 import java.io.File
 import java.time.Duration
@@ -39,6 +43,31 @@ class ApacheSftpClient(
                 val identity = BytesIdentityInfo(keyBinary, sftpConnection.keyPassphrase?.encodeToByteArray())
                 builder.setIdentityProvider(options, identity)
             }
+        }
+    }
+
+    override fun readHomePath(
+        host: String,
+        port: Int,
+        user: String?,
+        password: String?,
+        options: FileSystemOptions,
+    ): String? {
+        val session = SftpClientFactory.createConnection(host, port, user?.toCharArray(), password?.toCharArray(), options)
+        return try {
+            val channel = session.openChannel("sftp") as ChannelSftp
+            channel.connect(CONNECTION_TIMEOUT)
+            try {
+                SftpFileSystemConfigBuilder.getInstance().getFileNameEncoding(options)?.let {
+                    channel.setFilenameEncoding(it)
+                }
+                channel.home
+            } catch (e: SftpException) {
+                logW(e)
+                null
+            }
+        } finally {
+            session.disconnect() // channels are also closed
         }
     }
 

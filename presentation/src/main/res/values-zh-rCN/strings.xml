@@ -13,6 +13,8 @@
     <string name="general_no">否</string>
     <string name="general_delete">删除</string>
     <string name="general_back">返回</string>
+    <string name="general_home">主页</string>
+    <string name="general_reload">重新加载</string>
     <string name="general_copy_clipboard_message">已复制到剪贴板</string>
     
     <!-- Home Screen -->

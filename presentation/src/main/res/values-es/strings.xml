@@ -13,6 +13,8 @@
     <string name="general_no">No</string>
     <string name="general_delete">Eliminar</string>
     <string name="general_back">Atrás</string>
+    <string name="general_home">Inicio</string>
+    <string name="general_reload">Recargar</string>
     <string name="general_copy_clipboard_message">Copiado al portapapeles.</string>
     
     <!-- Home Screen -->

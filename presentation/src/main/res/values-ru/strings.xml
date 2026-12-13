@@ -13,6 +13,8 @@
     <string name="general_no">Нет</string>
     <string name="general_delete">Удалить</string>
     <string name="general_back">Назад</string>
+    <string name="general_home">Домой</string>
+    <string name="general_reload">Обновить</string>
     <string name="general_copy_clipboard_message">Скопировано в буфер обмена.</string>
     
     <!-- Home Screen -->

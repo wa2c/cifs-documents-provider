@@ -13,6 +13,8 @@
     <string name="general_no">아니오</string>
     <string name="general_delete">삭제</string>
     <string name="general_back">뒤로</string>
+    <string name="general_home">홈</string>
+    <string name="general_reload">새로고침</string>
     <string name="general_copy_clipboard_message">클립보드에 복사되었습니다.</string>
     
     <!-- Home Screen -->

@@ -177,6 +177,16 @@ class EditViewModel @Inject constructor(
         viewModelScope.launch {
             _isBusy.emit(true)
             runCatching {
+                // Start from the home directory if the folder is not specified
+                if (remoteConnection.value.folder.isNullOrEmpty()) {
+                    val homeConnection = editRepository.getHomeConnection(remoteConnection.value)
+                    if (homeConnection != null && editRepository.checkConnection(homeConnection) is ConnectionResult.Success) {
+                        editRepository.saveTemporaryConnection(homeConnection)
+                        _navigateSelectFolder.emit(homeConnection)
+                        return@runCatching
+                    }
+                }
+
                 val folderConnection = remoteConnection.value
                 val result = editRepository.checkConnection(folderConnection)
                 if (result !is ConnectionResult.Failure) {

@@ -12,6 +12,7 @@ import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.utils.throwStorageCommonException
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
 import com.wa2c.android.cifsdocumentsprovider.common.values.OPEN_FILE_LIMIT_MAX
+import com.wa2c.android.cifsdocumentsprovider.common.values.URI_SEPARATOR
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageClient
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageConnection
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageFile
@@ -31,6 +32,8 @@ import org.apache.commons.vfs2.Selectors
 import org.apache.commons.vfs2.VFS
 import org.apache.commons.vfs2.auth.StaticUserAuthenticator
 import org.apache.commons.vfs2.impl.DefaultFileSystemConfigBuilder
+import org.apache.commons.vfs2.provider.GenericFileName
+import org.apache.commons.vfs2.provider.UriParser
 
 abstract class ApacheVfsClient(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
@@ -53,6 +56,19 @@ abstract class ApacheVfsClient(
         options: FileSystemOptions,
         storageConnection: StorageConnection,
     )
+
+    /**
+     * Connect to the server and read the absolute path of the home directory.
+     * VFS does not expose it, so a separate connection is used.
+     * @return Absolute path. Null if the server does not provide it.
+     */
+    protected abstract fun readHomePath(
+        host: String,
+        port: Int,
+        user: String?,
+        password: String?,
+        options: FileSystemOptions,
+    ): String?
 
     /**
      * Get context
@@ -182,6 +198,24 @@ abstract class ApacheVfsClient(
         return runHandling(request) {
             getFileObject(request, ignoreCache = ignoreCache, existsRequired = true).use { file ->
                 file.children.filter { it.exists() }.map { it.toStorageFile() }
+            }
+        }
+    }
+
+    override suspend fun getHomePath(request: StorageRequest): String? {
+        return runHandling(request) {
+            val connection = request.connection
+            val fileName = fileManager.resolveURI(connection.uri) as GenericFileName
+            readHomePath(
+                host = fileName.hostName,
+                port = fileName.port,
+                user = if (connection.isAnonymous) ANONYMOUS else connection.user,
+                password = if (connection.isAnonymous) null else connection.password,
+                options = getContext(connection, ignoreCache = true),
+            )?.takeIf {
+                it.startsWith(URI_SEPARATOR)
+            }?.trim(URI_SEPARATOR)?.ifEmpty { null }?.let {
+                UriParser.encode(it) // same encoding as the paths of VFS children
             }
         }
     }

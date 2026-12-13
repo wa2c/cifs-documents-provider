@@ -94,6 +94,10 @@ class StorageClientManager @Inject constructor(
         return getClient(request.connection.storage).getChildren(request, ignoreCache)
     }
 
+    suspend fun getHomePath(request: StorageRequest): String? {
+        return getClient(request.connection.storage).getHomePath(request)
+    }
+
     suspend fun exists(request: StorageRequest): Boolean {
         return getClient(request.connection.storage).exists(request)
     }

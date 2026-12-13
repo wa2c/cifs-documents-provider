@@ -13,6 +13,8 @@
     <string name="general_no">မဟုတ်ဘူး</string>
     <string name="general_delete">ဖျက်ပါ</string>
     <string name="general_back">ကျောဖက်</string>
+    <string name="general_home">ပင်မ</string>
+    <string name="general_reload">ပြန်တင်ပါ။</string>
     <string name="general_copy_clipboard_message">ကလစ်ဘုတ်သို့ ကူးယူထားသည်</string>
     
     <!-- Home Screen -->

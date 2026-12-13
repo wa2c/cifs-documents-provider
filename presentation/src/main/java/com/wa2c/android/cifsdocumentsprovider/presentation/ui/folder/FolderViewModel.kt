@@ -2,6 +2,7 @@ package com.wa2c.android.cifsdocumentsprovider.presentation.ui.folder
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteConnection
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
@@ -29,6 +30,9 @@ class FolderViewModel @Inject constructor(
     }
 
     private val rootConnection = temporaryConnection.copy(folder = null)
+
+    /** Home directory URI (null if not obtained yet) */
+    private var homeUri: StorageUri? = null
 
     private val _currentUri = MutableStateFlow<StorageUri>(temporaryConnection.uri)
     val currentUri: StateFlow<StorageUri> = _currentUri
@@ -67,6 +71,23 @@ class FolderViewModel @Inject constructor(
         return true
     }
 
+    /**
+     * Move to the home directory. Move to the root if it is not available.
+     */
+    fun onClickHome() {
+        if (isLoading.value) return
+        viewModelScope.launch {
+            _isLoading.emit(true)
+            val uri = homeUri ?: runCatching {
+                editRepository.getHomeConnection(rootConnection)?.uri
+            }.onFailure {
+                logW(it)
+            }.getOrNull()?.also {
+                homeUri = it
+            }
+            loadList(uri ?: rootConnection.uri)
+        }
+    }
 
     /**
      * Reload current folder

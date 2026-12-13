@@ -58,6 +58,7 @@ fun FolderScreen(
         currentUri = currentUri.value,
         isLoading = isLoading.value,
         onClickBack = { onNavigateBack() },
+        onClickHome = { viewModel.onClickHome() },
         onClickReload = { viewModel.onClickReload() },
         onClickItem = { viewModel.onSelectFolder(it) },
         onClickUp = { viewModel.onUpFolder() },
@@ -77,6 +78,7 @@ fun FolderScreenContainer(
     currentUri: StorageUri,
     isLoading: Boolean,
     onClickBack: () -> Unit,
+    onClickHome: () -> Unit,
     onClickReload: () -> Unit,
     onClickItem: (RemoteFile) -> Unit,
     onClickUp: () -> Unit,
@@ -88,8 +90,14 @@ fun FolderScreenContainer(
                 title = { Text(stringResource(id = R.string.folder_title)) },
                 colors = getAppTopAppBarColors(),
                 actions = {
+                    IconButton(onClick = onClickHome) {
+                        Icon(
+                            imageVector = ImageVector.vectorResource(id = R.drawable.ic_storage_preset_home),
+                            contentDescription = stringResource(id = R.string.general_home),
+                        )
+                    }
                     LoadingIconButton(
-                        contentDescription = stringResource(id = R.string.folder_reload_button),
+                        contentDescription = stringResource(id = R.string.general_reload),
                         isLoading = isLoading,
                         onClick = onClickReload,
                     )
@@ -239,6 +247,7 @@ private fun FolderScreenContainerPreview() {
             currentUri = StorageUri("smb://example/"),
             isLoading = false,
             onClickBack = {},
+            onClickHome = {},
             onClickReload = {},
             onClickItem = {},
             onClickUp = {},
