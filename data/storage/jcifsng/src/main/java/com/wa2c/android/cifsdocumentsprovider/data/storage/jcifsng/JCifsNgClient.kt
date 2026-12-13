@@ -176,6 +176,15 @@ class JCifsNgClient(
     }
 
     /**
+     * Check file or directory exists
+     */
+    override suspend fun exists(request: StorageRequest): Boolean {
+        return runHandling(request) {
+            getSmbFile(request).use { it.exists() }
+        }
+    }
+
+    /**
      * Create new directory.
      */
     override suspend fun createDirectory(request: StorageRequest): StorageFile {

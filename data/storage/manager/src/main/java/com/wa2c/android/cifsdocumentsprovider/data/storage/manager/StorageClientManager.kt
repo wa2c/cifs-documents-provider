@@ -94,6 +94,10 @@ class StorageClientManager @Inject constructor(
         return getClient(request.connection.storage).getChildren(request, ignoreCache)
     }
 
+    suspend fun exists(request: StorageRequest): Boolean {
+        return getClient(request.connection.storage).exists(request)
+    }
+
     suspend fun createDirectory(request: StorageRequest): StorageFile {
         return getClient(request.connection.storage).createDirectory(request)
     }

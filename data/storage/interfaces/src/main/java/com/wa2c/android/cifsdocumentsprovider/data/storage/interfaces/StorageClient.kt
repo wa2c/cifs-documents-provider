@@ -9,6 +9,9 @@ interface StorageClient {
 
     suspend fun getChildren(request: StorageRequest, ignoreCache: Boolean = false): List<StorageFile>
 
+    /** True if a file or a directory exists at the path. Throws an exception if it cannot be determined. */
+    suspend fun exists(request: StorageRequest): Boolean
+
     suspend fun createDirectory(request: StorageRequest): StorageFile
 
     suspend fun createFile(request: StorageRequest): StorageFile

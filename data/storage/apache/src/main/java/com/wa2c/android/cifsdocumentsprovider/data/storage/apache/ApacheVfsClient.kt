@@ -186,6 +186,12 @@ abstract class ApacheVfsClient(
         }
     }
 
+    override suspend fun exists(request: StorageRequest): Boolean {
+        return runHandling(request) {
+            getFileObject(request).use { it.exists() }
+        }
+    }
+
     override suspend fun createDirectory(
         request: StorageRequest,
     ): StorageFile {

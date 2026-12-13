@@ -115,6 +115,17 @@ fun String.appendChild(childName: String, isDirectory: Boolean): String {
 }
 
 /**
+ * Append a number to the last path segment. (e.g. "dir/a.txt" -> "dir/a (1).txt")
+ */
+fun String.appendNumber(number: Int, isDirectory: Boolean): String {
+    val path = trimEnd(URI_SEPARATOR)
+    val separator = substring(path.length)
+    val nameIndex = path.lastIndexOf(URI_SEPARATOR) + 1
+    val extIndex = path.lastIndexOf('.').takeIf { !isDirectory && it > nameIndex } ?: path.length
+    return "${path.substring(0, extIndex)} ($number)${path.substring(extIndex)}$separator"
+}
+
+/**
  * Generate UUID
  */
 fun generateUUID(): String {

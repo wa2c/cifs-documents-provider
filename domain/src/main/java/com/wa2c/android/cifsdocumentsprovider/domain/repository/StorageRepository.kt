@@ -3,9 +3,12 @@ package com.wa2c.android.cifsdocumentsprovider.domain.repository
 import android.os.ParcelFileDescriptor
 import android.util.Size
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
+import com.wa2c.android.cifsdocumentsprovider.common.utils.appendNumber
 import com.wa2c.android.cifsdocumentsprovider.common.utils.fileName
+import com.wa2c.android.cifsdocumentsprovider.common.utils.isDirectoryUri
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logE
+import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
 import com.wa2c.android.cifsdocumentsprovider.data.db.ConnectionSettingDao
 import com.wa2c.android.cifsdocumentsprovider.data.preference.AppPreferencesDataStore
@@ -23,6 +26,7 @@ import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
 import com.wa2c.android.cifsdocumentsprovider.domain.model.OpenFile
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -147,20 +151,36 @@ class StorageRepository @Inject internal constructor(
     }
 
     /**
-     * Create new file.
+     * Get a request whose path does not exist, by appending a number if necessary.
+     * Existing files must not be reused, because their content would be overwritten. (#104)
+     */
+    private suspend fun StorageRequest.toUniqueRequest(isDirectory: Boolean): StorageRequest {
+        val basePath = path ?: return this
+        for (number in 0..Int.MAX_VALUE) {
+            val request = if (number == 0) this else copy(path = basePath.appendNumber(number, isDirectory))
+            if (!storageClientManager.exists(request)) return request
+        }
+        throw StorageException.Error("Failed to create unique file name.")
+    }
+
+    /**
+     * Create new file. A number is appended to the name if the same name exists.
      */
     suspend fun createFile(parentDocumentId: DocumentId, name: String, mimeType: String?, isDirectory: Boolean): DocumentId? {
         logD("createFile: parentDocumentId=$parentDocumentId, name=$name, mimeType=$mimeType, isDirectory=$isDirectory")
         return withContext(dispatcher) {
             val fileDocumentId = parentDocumentId.appendChild(name, isDirectory) ?: return@withContext null
-            val request = getStorageRequest(fileDocumentId)?.let { r ->
+            val baseRequest = getStorageRequest(fileDocumentId)?.let { r ->
                 if (r.connection.extension) {
                     r.copy(path = r.path?.addExtension(mimeType))
                 } else {
                     r
                 }
             } ?: return@withContext null
-            if (request.connection.readOnly) throw StorageException.Operation.ReadOnly()
+            if (baseRequest.connection.readOnly) throw StorageException.Operation.ReadOnly()
+
+            // Avoid duplicate file name
+            val request = baseRequest.toUniqueRequest(isDirectory)
 
             runFileBlocking(request) {
                 if (isDirectory) {
@@ -207,19 +227,30 @@ class StorageRepository @Inject internal constructor(
     }
 
     /**
-     * Copy file
+     * Copy file. A number is appended to the name if the same name exists in the target.
      */
     suspend fun copyFile(sourceDocumentId: DocumentId, targetParentDocumentId: DocumentId): DocumentId? {
         logD("copyFile: sourceDocumentId=$sourceDocumentId, targetParentDocumentId=$targetParentDocumentId")
         return withContext(dispatcher) {
             val sourceRequest = getStorageRequest(sourceDocumentId) ?: return@withContext null
             val targetDocumentId = targetParentDocumentId.appendChild(sourceRequest.uri.fileName) ?: return@withContext null
-            val targetRequest = getStorageRequest(targetDocumentId) ?: return@withContext null
-            if (targetRequest.connection.readOnly || targetRequest.connection.readOnly) throw StorageException.Operation.ReadOnly()
+            val baseTargetRequest = getStorageRequest(targetDocumentId) ?: return@withContext null
+            if (baseTargetRequest.connection.readOnly) throw StorageException.Operation.ReadOnly()
+
+            // Avoid duplicate file name
+            val targetRequest = baseTargetRequest.toUniqueRequest(sourceRequest.uri.isDirectoryUri)
 
             runFileBlocking(sourceRequest) {
                 runFileBlocking(targetRequest) {
-                    storageClientManager.copyFile(sourceRequest, targetRequest).let {
+                    try {
+                        storageClientManager.copyFile(sourceRequest, targetRequest)
+                    } catch (e: Exception) {
+                        // Remove the incomplete file. The target did not exist before copying.
+                        withContext(NonCancellable) {
+                            try { storageClientManager.deleteFile(targetRequest) } catch (e2: Exception) { logW(e2) }
+                        }
+                        throw e
+                    }.let {
                         DocumentId.fromConnection(targetRequest.connection, it)
                     }
                 }

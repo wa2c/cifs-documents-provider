@@ -30,6 +30,7 @@ import com.wa2c.android.cifsdocumentsprovider.common.utils.throwStorageCommonExc
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
 import com.wa2c.android.cifsdocumentsprovider.common.values.OPEN_FILE_LIMIT_DEFAULT
 import com.wa2c.android.cifsdocumentsprovider.common.values.OPEN_FILE_LIMIT_MAX
+import com.wa2c.android.cifsdocumentsprovider.common.values.URI_SEPARATOR
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageClient
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageConnection
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageFile
@@ -118,7 +119,7 @@ class SmbjClient(
             if (path.isEmpty()) true
             else if (path.isDirectoryUri) folderExists(path)
             else fileExists(path)
-        } catch (e: Exception) {
+        } catch (_: Exception) {
             false
         }
     }
@@ -274,6 +275,16 @@ class SmbjClient(
         }
     }
 
+
+    override suspend fun exists(request: StorageRequest): Boolean {
+        return runHandling(request) {
+            useDiskShare(request) { diskShare ->
+                // NOTE: Do not use DiskShare.exists(), it returns false on errors.
+                val path = request.sharePath.trimEnd(URI_SEPARATOR)
+                path.isEmpty() || diskShare.fileExists(path) || diskShare.folderExists(path)
+            }
+        }
+    }
 
     override suspend fun createDirectory(
         request: StorageRequest,
