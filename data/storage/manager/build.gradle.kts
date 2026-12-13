@@ -33,13 +33,13 @@ dependencies {
     implementation(project(":data:storage:jcifsng"))
     implementation(project(":data:storage:smbj"))
     implementation(project(":data:storage:apache"))
-    implementation(libs.androidx.exifinterface)
 
     // Libraries
     implementation(libs.hilt.android)
     ksp(libs.hilt.android.compiler)
     implementation(libs.kotlinx.coroutines.android)
     implementation(libs.androidx.documentfile)
+    implementation(libs.androidx.exifinterface)
     implementation(libs.jsch)
 
     // Test

@@ -3,10 +3,10 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.manager
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Matrix
-import android.media.ExifInterface
 import android.system.Os
 import android.system.OsConstants
 import android.util.Size
+import androidx.exifinterface.media.ExifInterface
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import java.io.FileDescriptor
 import java.io.IOException
