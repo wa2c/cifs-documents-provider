@@ -31,6 +31,7 @@ dependencies {
     implementation(libs.androidx.documentfile)
     implementation(libs.apache.commons.net)
     implementation(libs.apache.commons.vfs)
+    implementation(libs.bouncycastle.bcprov)
     implementation(libs.jsch)
 
     testImplementation(libs.junit)

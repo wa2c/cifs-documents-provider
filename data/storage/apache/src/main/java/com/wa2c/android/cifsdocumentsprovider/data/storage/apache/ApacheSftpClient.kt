@@ -40,7 +40,7 @@ class ApacheSftpClient(
             (sftpConnection.keyData?.encodeToByteArray() ?: sftpConnection.keyFileUri?.let { uri ->
                 try { onKeyRead(uri) } catch (e: Exception) { null }
             })?.let { keyBinary ->
-                val identity = BytesIdentityInfo(keyBinary, sftpConnection.keyPassphrase?.encodeToByteArray())
+                val identity = BytesIdentityInfo(normalizePrivateKey(keyBinary), sftpConnection.keyPassphrase?.encodeToByteArray())
                 builder.setIdentityProvider(options, identity)
             }
         }

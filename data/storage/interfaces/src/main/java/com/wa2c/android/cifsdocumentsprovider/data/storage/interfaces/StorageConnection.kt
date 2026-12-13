@@ -34,6 +34,14 @@ sealed class StorageConnection {
     val isGuest: Boolean
         get() = user.isNullOrEmpty() || user.equals(USER_GUEST, ignoreCase = true)
 
+    /**
+     * For logging. Must not contain secrets (password, private key, passphrase).
+     * "final" prevents data classes from generating their own toString().
+     */
+    final override fun toString(): String {
+        return "StorageConnection(id=$id, name=$name, storage=$storage, host=$host, port=$port, folder=$folder, user=$user, anonymous=$anonymous)"
+    }
+
     fun getRelativePath(targetUri: String): String {
         return targetUri.replace(uri, "", true).let {
             if (it == targetUri) "" else it

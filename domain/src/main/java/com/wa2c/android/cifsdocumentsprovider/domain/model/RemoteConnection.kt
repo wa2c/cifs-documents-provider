@@ -64,6 +64,13 @@ data class RemoteConnection(
         get() = storage.protocol == ProtocolType.SFTP && (!keyFileUri.isNullOrEmpty() || !keyData.isNullOrEmpty())
 
     /**
+     * For logging. Must not contain secrets (password, private key, passphrase).
+     */
+    override fun toString(): String {
+        return "RemoteConnection(id=$id, name=$name, storage=$storage, host=$host, port=$port, folder=$folder, user=$user, anonymous=$anonymous, useKeys=$useKeys)"
+    }
+
+    /**
      * True if connection changed.
      */
     fun isChangedConnection(other: RemoteConnection): Boolean {

@@ -190,7 +190,7 @@ class EditRepository @Inject internal constructor(
     }
 
     suspend fun checkKey(key: String) {
-        logD("Check key: key=$key")
+        logD("Check key")
         withContext(dispatcher) {
             try {
                 sshKeyManager.checkKeyFile(key.encodeToByteArray())
