@@ -5,9 +5,9 @@
 # For more details, see
 #   http://developer.android.com/guide/developing/tools/proguard.html
 
-# Shrink and optimize only. Do not obfuscate.
--dontobfuscate
+# Keep line numbers so that mapping.txt can restore stack traces, but hide the source file names.
 -keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
 # Libraries that load their own classes by name or reflection
 -keep class org.apache.commons.vfs2.** { *; }
@@ -20,6 +20,10 @@
 -keepclassmembers class com.hierynomus.** {
     @net.engio.mbassy.listener.Handler *;
 }
+
+# jcifs-ng compares simple class names to decide which SMB2 requests must not be compounded.
+-keepnames class jcifs.internal.smb2.session.Smb2SessionSetupRequest
+-keepnames class jcifs.internal.smb2.tree.Smb2TreeConnectRequest
 
 # Android 8.x has its own org.apache.http classes. Merging ours with other classes causes VerifyError.
 -keep class org.apache.http.** { *; }
