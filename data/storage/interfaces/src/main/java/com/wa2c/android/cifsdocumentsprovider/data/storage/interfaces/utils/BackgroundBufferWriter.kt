@@ -25,19 +25,23 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils
 
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logE
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import java.io.Closeable
+import java.io.IOException
 import java.nio.ByteBuffer
 import java.util.concurrent.ArrayBlockingQueue
 import kotlin.coroutines.CoroutineContext
 
 /**
- * BackgroundBufferReader
+ * BackgroundBufferWriter
  */
 class BackgroundBufferWriter(
     /** Buffer unit size */
@@ -45,7 +49,7 @@ class BackgroundBufferWriter(
     /** Buffer queue capacity  */
     queueCapacity: Int = DEFAULT_CAPACITY,
     /** Coroutine context */
-    override val coroutineContext: CoroutineContext = Dispatchers.IO + Job(),
+    override val coroutineContext: CoroutineContext = Dispatchers.IO + SupervisorJob(),
     /** Background writing */
     private val writeBackground: suspend CoroutineScope.(start: Long, array: ByteArray, off: Int, len: Int) -> Unit
 ): CoroutineScope, Closeable {
@@ -54,22 +58,34 @@ class BackgroundBufferWriter(
     /** Current data buffer */
     private var currentBuffer: WriteDataBuffer? = null
 
+    /** The first error in background writing. Reported by the following write, flush or close. */
+    @Volatile
+    private var writeError: Throwable? = null
     /**
      * Writing cycle task
      */
-    private val writingCycleTask = async {
+    private val writingCycleTask = launch {
         logD("[CYCLE] Begin: bufferSize=$bufferSize")
         while (isActive) {
-            try {
-                val dataBuffer = dataBufferQueue.take()
-                if (dataBuffer.isEndOfData) {
-                    break
-                } else {
-                    logD("[CYCLE] Write: position=${dataBuffer.position}, length=${dataBuffer.length}")
-                    writeBackground(dataBuffer.position, dataBuffer.data.array(), 0, dataBuffer.length)
+            val dataBuffer = dataBufferQueue.take()
+            val flushSignal = dataBuffer.flushSignal
+            when {
+                dataBuffer.isEndOfData -> break
+                flushSignal != null -> flushSignal.complete(Unit)
+                writeError != null -> {
+                    // Skip writing after an error (keep taking so as not to block the producer)
                 }
-            } catch (e: Exception) {
-                logE(e)
+                else -> {
+                    try {
+                        logD("[CYCLE] Write: position=${dataBuffer.position}, length=${dataBuffer.length}")
+                        writeBackground(dataBuffer.position, dataBuffer.data.array(), 0, dataBuffer.length)
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        logE(e)
+                        writeError = e
+                    }
+                }
             }
         }
         logD("[CYCLE] End")
@@ -78,48 +94,57 @@ class BackgroundBufferWriter(
     /**
      * Write buffer
      * @param writePosition Absolute data position.
-     * @param writeSize Required read data size.
-     * @param writeData For saving reading data.
+     * @param writeSize Write data size.
+     * @param writeData Data to write. Copied, because the caller reuses it after return.
+     * @throws IOException if a previous background writing failed.
      */
     fun writeBuffer(writePosition: Long, writeSize: Int, writeData: ByteArray): Int {
-        // Check new position
+        throwIfError()
+
+        // Queue the current buffer if not continuous or not enough space
         currentBuffer?.let {
-            if (it.endPosition != writePosition) {
+            if (it.endPosition != writePosition || it.data.remaining() < writeSize) {
                 dataBufferQueue.put(it)
                 currentBuffer = null
             }
         }
 
         if (writeSize > bufferSize) {
-            // writeSize lager than bufferSize
-            currentBuffer?.let { dataBufferQueue.put(it) }
-            dataBufferQueue.put(WriteDataBuffer(writePosition, ByteBuffer.wrap(writeData)))
-            currentBuffer = null
+            // Larger than the buffer size
+            val data = ByteBuffer.allocate(writeSize).put(writeData, 0, writeSize)
+            dataBufferQueue.put(WriteDataBuffer(writePosition, data))
         } else {
-            currentBuffer?.let { buffer ->
-                if (buffer.data.remaining() >= writeSize) {
-                    buffer.data.put(writeData, 0, writeSize)
-                } else {
-                    dataBufferQueue.put(buffer)
-                    currentBuffer = null
-                }
-            }
-            if (currentBuffer == null){
-                currentBuffer = WriteDataBuffer(writePosition, ByteBuffer.allocate(bufferSize)).also {
-                    it.data.put(writeData, 0, writeSize)
-                }
-            }
+            val buffer = currentBuffer
+                ?: WriteDataBuffer(writePosition, ByteBuffer.allocate(bufferSize)).also { currentBuffer = it }
+            buffer.data.put(writeData, 0, writeSize)
         }
 
         return writeSize
     }
+    /**
+     * Wait until all buffered data is written.
+     * @throws IOException if background writing failed.
+     */
+    fun flush() {
+        throwIfError()
+        if (!writingCycleTask.isActive) return
+        currentBuffer?.let {
+            currentBuffer = null
+            dataBufferQueue.put(it)
+        }
+        val signal = CompletableDeferred<Unit>()
+        dataBufferQueue.put(WriteDataBuffer.flush(signal))
+        runBlocking { signal.await() }
+        throwIfError()
+    }
 
     /**
-     * Close
+     * Close (write all buffered data)
+     * @throws IOException if background writing failed.
      */
     override fun close() {
         logD("close")
-        runBlocking(coroutineContext) {
+        if (writingCycleTask.isActive) {
             currentBuffer?.let {
                 // Put current buffer to queue
                 currentBuffer = null
@@ -127,19 +152,27 @@ class BackgroundBufferWriter(
             }
             // Put end flag to queue
             dataBufferQueue.put(WriteDataBuffer.endOfData)
-            writingCycleTask.await()
+            runBlocking { writingCycleTask.join() }
             logD("writingCycleTask completed")
         }
+        cancel()
+        throwIfError()
+    }
+
+    private fun throwIfError() {
+        writeError?.let { throw it as? IOException ?: IOException(it) }
     }
 
     /**
-    * Data buffer
-    */
-    data class WriteDataBuffer(
+     * Data buffer
+     */
+    class WriteDataBuffer(
         /** Data absolute start position */
         val position: Long,
         /** Data buffer */
         val data: ByteBuffer,
+        /** Signal for flush */
+        val flushSignal: CompletableDeferred<Unit>? = null,
     ) {
         /** Data length */
         val length: Int
@@ -151,11 +184,17 @@ class BackgroundBufferWriter(
 
         /** True if this is end of data. */
         val isEndOfData: Boolean
-            get() = position < 0
+            get() = position == END_OF_DATA_POSITION
 
         companion object {
+            private const val END_OF_DATA_POSITION = -1L
+            private const val FLUSH_POSITION = -2L
+
             /** End flag data */
-            val endOfData = WriteDataBuffer(-1, ByteBuffer.allocate(0))
+            val endOfData = WriteDataBuffer(END_OF_DATA_POSITION, ByteBuffer.allocate(0))
+
+            /** Flush request data */
+            fun flush(signal: CompletableDeferred<Unit>) = WriteDataBuffer(FLUSH_POSITION, ByteBuffer.allocate(0), signal)
         }
     }
 

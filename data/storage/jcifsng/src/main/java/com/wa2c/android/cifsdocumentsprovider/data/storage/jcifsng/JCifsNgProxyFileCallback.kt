@@ -58,11 +58,14 @@ internal class JCifsNgProxyFileCallback(
     private fun getReader(): BackgroundBufferReader {
         return processFileIo(coroutineContext) {
             writer?.let {
-                outputAccess?.close()
-                outputAccess = null
-                it.close()
                 writer = null
-                logD("Writer released")
+                try {
+                    it.close() // Write the remaining data before closing the output
+                } finally {
+                    outputAccess?.close()
+                    outputAccess = null
+                    logD("Writer released")
+                }
             }
 
             reader ?: BackgroundBufferReader(fileSize) { start, array, off, len ->
@@ -119,21 +122,27 @@ internal class JCifsNgProxyFileCallback(
 
     @Throws(ErrnoException::class)
     override fun onFsync() {
-        // Nothing to do
+        processFileIo(coroutineContext) {
+            // Write the buffered data, and report the writing error if any.
+            writer?.flush()
+        }
     }
 
     @Throws(ErrnoException::class)
     override fun onRelease() {
         logD("onRelease")
         processFileIo(coroutineContext) {
-            reader?.close()
-            writer?.close()
             try {
-                outputAccess?.close()
-            } catch (e: Exception) {
-                logE(e)
+                reader?.close()
+                writer?.close()
+            } finally {
+                try {
+                    outputAccess?.close()
+                } catch (e: Exception) {
+                    logE(e)
+                }
+                onFileRelease()
             }
-            onFileRelease()
         }
     }
 
