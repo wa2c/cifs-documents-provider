@@ -115,6 +115,11 @@ abstract class ApacheVfsClient(
     )
 
     /**
+     * Get the function to create a reader for the file size. If null, RandomAccessContent of VFS is used.
+     */
+    internal open fun getRandomReaderCreator(file: FileObject): ((fileSize: Long) -> RandomReader)? = null
+
+    /**
      * Get context
      */
     private fun getContext(
@@ -394,7 +399,7 @@ abstract class ApacheVfsClient(
                 try { file.refresh() } catch (e: Exception) { logE(e) }
                 onFileRelease()
             }
-            ApacheProxyFileCallback(file, mode, release)
+            ApacheProxyFileCallback(file, mode, getRandomReaderCreator(file), release)
         }
     }
 

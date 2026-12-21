@@ -11,8 +11,12 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.apache.commons.net.ftp.FTPClient
 import org.apache.commons.net.ftp.FTPReply
+import org.apache.commons.vfs2.FileObject
 import org.apache.commons.vfs2.FileSystemOptions
+import org.apache.commons.vfs2.provider.GenericFileName
+import org.apache.commons.vfs2.provider.UriParser
 import org.apache.commons.vfs2.provider.ftp.FtpClientFactory
+import org.apache.commons.vfs2.provider.ftp.FtpFileSystem
 import org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder
 import org.apache.commons.vfs2.provider.ftp.FtpFileType
 import org.apache.commons.vfs2.provider.ftps.FtpsClientFactory
@@ -21,11 +25,15 @@ import org.apache.commons.vfs2.provider.ftps.FtpsFileSystemConfigBuilder
 import org.apache.commons.vfs2.provider.ftps.FtpsMode
 import java.io.IOException
 import java.time.Duration
+import java.util.concurrent.ConcurrentHashMap
 
 class ApacheFtpClient(
     private val isFtps: Boolean,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): ApacheVfsClient(dispatcher, isParentCacheRequired = true) {
+
+    /** Transfer limiter for each host */
+    private val transferLimiters = ConcurrentHashMap<String, FtpRandomReader.TransferLimiter>()
 
     override fun applyOptions(options: FileSystemOptions, storageConnection: StorageConnection) {
         val ftpConnection = storageConnection as StorageConnection.Ftp
@@ -46,6 +54,14 @@ class ApacheFtpClient(
                 builder.setDataChannelProtectionLevel(options, FtpsDataChannelProtectionLevel.P)
             }
         }
+    }
+
+    override fun getRandomReaderCreator(file: FileObject): ((fileSize: Long) -> RandomReader)? {
+        val fileSystem = file.fileSystem as? FtpFileSystem ?: return null
+        // The same path as FtpFileObject
+        val path = UriParser.decode(fileSystem.rootName.getRelativeName(file.name))
+        val limiter = transferLimiters.getOrPut((file.name as GenericFileName).hostName.lowercase()) { FtpRandomReader.TransferLimiter() }
+        return { fileSize -> FtpRandomReader(path, fileSize, fileSystem::getClient, fileSystem::putClient, limiter) }
     }
 
     /**

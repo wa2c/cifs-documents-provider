@@ -30,6 +30,8 @@ import kotlin.coroutines.EmptyCoroutineContext
 internal class ApacheProxyFileCallback(
     private val fileObject: FileObject,
     private val accessMode: AccessMode,
+    /** Create a reader for the file size. If null, RandomAccessContent of VFS is used. */
+    private val createRandomReader: ((fileSize: Long) -> RandomReader)? = null,
     private val onFileRelease: suspend () -> Unit,
 ) : ProxyFileDescriptorCallback(), CoroutineScope {
 
@@ -40,6 +42,8 @@ internal class ApacheProxyFileCallback(
     private var currentSize: Long? = null
 
     private var reader: RandomAccessContent? = null
+
+    private var randomReader: RandomReader? = null
 
     private var writer: OutputStream? = null
 
@@ -52,8 +56,9 @@ internal class ApacheProxyFileCallback(
     }
 
     private fun closeReader() {
-        reader?.let {
+        listOfNotNull(reader, randomReader).forEach {
             reader = null
+            randomReader = null
             launch {
                 // close in background
                 try { it.close() } catch (e: Exception) { logE(e) }
@@ -116,7 +121,11 @@ internal class ApacheProxyFileCallback(
             closeWriter() // Write the remaining data before reading
             val readSize = minOf(size.toLong(), getSize() - offset).toInt()
             if (readSize <= 0) return@processFileIo 0
-            getReadAccess(offset).readFully(data, 0, readSize)
+            if (createRandomReader != null) {
+                (randomReader ?: createRandomReader(getSize()).also { randomReader = it }).read(offset, data, readSize)
+            } else {
+                getReadAccess(offset).readFully(data, 0, readSize)
+            }
             readSize
         }
     }
