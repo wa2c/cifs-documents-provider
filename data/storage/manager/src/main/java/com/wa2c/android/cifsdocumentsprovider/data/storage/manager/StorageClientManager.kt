@@ -28,6 +28,9 @@ class StorageClientManager @Inject constructor(
     private val sshKeyManager: SshKeyManager,
 ) {
 
+    /** Files opened for writing */
+    private val writingFiles = WritingFiles()
+
     /** jCIFS NG (SMB2,3) client */
     private val jCifsNgClient = lazy {
         JCifsNgClient(isSmb1 = false)
@@ -89,6 +92,7 @@ class StorageClientManager @Inject constructor(
     }
 
     suspend fun getFile(request: StorageRequest, ignoreCache: Boolean = false): StorageFile {
+        writingFiles.awaitReleased(request.uri, openTimeout = WritingFiles.INFO_OPEN_TIMEOUT)
         return getClient(request.connection.storage).getFile(request, ignoreCache)
     }
 
@@ -113,10 +117,12 @@ class StorageClientManager @Inject constructor(
     }
 
     suspend fun copyFile(sourceRequest: StorageRequest, targetRequest: StorageRequest): StorageFile {
+        writingFiles.awaitReleased(sourceRequest.uri)
         return getClient(sourceRequest.connection.storage).copyFile(sourceRequest, targetRequest)
     }
 
     suspend fun renameFile(request: StorageRequest, newName: String): StorageFile {
+        writingFiles.awaitReleased(request.uri)
         return getClient(request.connection.storage).renameFile(request, newName)
     }
 
@@ -125,6 +131,7 @@ class StorageClientManager @Inject constructor(
      * @param targetRequest Target. Must not exist.
      */
     suspend fun moveFile(sourceRequest: StorageRequest, targetRequest: StorageRequest): StorageFile {
+        writingFiles.awaitReleased(sourceRequest.uri)
         val source = sourceRequest.connection
         val target = targetRequest.connection
         return when {
@@ -137,6 +144,7 @@ class StorageClientManager @Inject constructor(
     }
 
     suspend fun deleteFile(request: StorageRequest): Boolean {
+        writingFiles.awaitReleased(request.uri)
         return getClient(request.connection.storage).deleteFile(request)
     }
 
@@ -145,10 +153,25 @@ class StorageClientManager @Inject constructor(
     }
 
     suspend fun getFileDescriptor(request: StorageRequest, mode: AccessMode, onFileRelease: suspend () -> Unit): ParcelFileDescriptor {
-        return fileDescriptorManager.getFileDescriptor(
-            accessMode = mode,
-            callback = getClient(request.connection.storage).getProxyFileDescriptorCallback(request, mode, onFileRelease)
-        )
+        writingFiles.awaitReleased(request.uri)
+        val client = getClient(request.connection.storage)
+        if (!mode.isWritable) {
+            return fileDescriptorManager.getFileDescriptor(
+                accessMode = mode,
+                callback = client.getProxyFileDescriptorCallback(request, mode, onFileRelease)
+            )
+        }
+
+        val entry = writingFiles.add(request.uri)
+        return try {
+            fileDescriptorManager.getFileDescriptor(
+                accessMode = mode,
+                callback = writingFiles.createCallback(entry, client.getProxyFileDescriptorCallback(request, mode, onFileRelease))
+            )
+        } catch (e: Throwable) {
+            writingFiles.remove(entry)
+            throw e
+        }
     }
 
     /**

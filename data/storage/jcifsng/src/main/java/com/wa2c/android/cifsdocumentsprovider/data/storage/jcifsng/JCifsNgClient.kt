@@ -3,6 +3,7 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.jcifsng
 import android.os.ProxyFileDescriptorCallback
 import android.util.LruCache
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
+import com.wa2c.android.cifsdocumentsprovider.common.utils.appendSeparator
 import com.wa2c.android.cifsdocumentsprovider.common.utils.isDirectoryUri
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logE
@@ -118,7 +119,7 @@ class JCifsNgClient(
         val isDir = urlText.isDirectoryUri || isDirectory
         return StorageFile(
             name = name.trim('/'),
-            uri = urlText,
+            uri = if (isDir) urlText.appendSeparator() else urlText,
             size = if (isDir || !isFile) 0 else length(),
             lastModified = lastModified,
             isDirectory = isDir,
@@ -167,7 +168,9 @@ class JCifsNgClient(
      */
     override suspend fun getChildren(request: StorageRequest, ignoreCache: Boolean): List<StorageFile> {
         return  runHandling(request) {
-            getSmbFile(request, ignoreCache = ignoreCache).use { parent ->
+            // The URI of a folder must end with a separator. Otherwise the URIs of the children are wrong.
+            val folderRequest = if (request.uri.isDirectoryUri) request else request.copy(path = request.path?.appendSeparator())
+            getSmbFile(folderRequest, ignoreCache = ignoreCache).use { parent ->
                 parent.listFiles().map { child ->
                     child.use { it.toStorageFile() }
                 }

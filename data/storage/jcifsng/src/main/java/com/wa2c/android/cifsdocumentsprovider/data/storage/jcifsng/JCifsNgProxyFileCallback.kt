@@ -54,8 +54,8 @@ internal class JCifsNgProxyFileCallback(
     }
 
     private val access = BufferedFileAccess(
-        // SmbFile caches attributes, so the length may be stale after truncation.
-        getInitialSize = { if (accessMode.isTruncate) 0L else smbFile.length() },
+        // SmbFile caches the attributes got on open, so the length may be old if the previous writing was not completed then.
+        getInitialSize = { if (accessMode.isTruncate) 0L else SmbFile(smbFile.locator.url, smbFile.context).use { it.length() } },
         createReader = { fileSize ->
             BackgroundBufferReader(fileSize) { start, array, off, len ->
                 smbFile.openRandomAccess(AccessMode.R.smbMode, sharing).use { access ->
