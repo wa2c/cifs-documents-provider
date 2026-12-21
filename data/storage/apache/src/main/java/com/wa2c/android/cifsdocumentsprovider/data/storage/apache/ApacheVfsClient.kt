@@ -22,24 +22,48 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.rena
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.apache.commons.vfs2.FileNotFolderException
 import org.apache.commons.vfs2.FileNotFoundException
 import org.apache.commons.vfs2.FileObject
 import org.apache.commons.vfs2.FileSystemException
+import org.apache.commons.vfs2.FileSystemManager
 import org.apache.commons.vfs2.FileSystemOptions
 import org.apache.commons.vfs2.Selectors
-import org.apache.commons.vfs2.VFS
 import org.apache.commons.vfs2.auth.StaticUserAuthenticator
+import org.apache.commons.vfs2.cache.NullFilesCache
 import org.apache.commons.vfs2.impl.DefaultFileSystemConfigBuilder
+import org.apache.commons.vfs2.impl.StandardFileSystemManager
 import org.apache.commons.vfs2.provider.GenericFileName
 import org.apache.commons.vfs2.provider.UriParser
+import java.util.concurrent.ConcurrentHashMap
 
 abstract class ApacheVfsClient(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
+    /** True if the children need the cached parent. Otherwise the folder is listed again for each child. */
+    isParentCacheRequired: Boolean = false,
 ): StorageClient {
 
-    private val fileManager = VFS.getManager()
+    /**
+     * File objects are not shared, because they are not thread safe.
+     * If shared, reading a file while listing its folder causes a deadlock (SFTP) or a wrong file size (FTP).
+     */
+    private val fileManager: FileSystemManager = StandardFileSystemManager().apply {
+        filesCache = NullFilesCache()
+        init()
+    }
+
+    /** For listing children. The file objects are shared, so this must be used in [listMutexes]. */
+    private val listFileManager: FileSystemManager? = if (isParentCacheRequired) {
+        StandardFileSystemManager().apply { init() }
+    } else {
+        null
+    }
+
+    /** Mutex for each host. (Connections to the same host may share the file objects) */
+    private val listMutexes = ConcurrentHashMap<String, Mutex>()
 
     /** Context cache */
     private val contextCache = object : LruCache<StorageConnection, FileSystemOptions>(OPEN_FILE_LIMIT_MAX) {
@@ -69,6 +93,26 @@ abstract class ApacheVfsClient(
         password: String?,
         options: FileSystemOptions,
     ): String?
+
+    /**
+     * True if the file must be deleted by [deleteDirectly].
+     * VFS cannot delete a folder safely, because it follows the links in the folder.
+     */
+    protected open fun isDirectDeletionRequired(file: FileObject): Boolean = file.isFolder
+
+    /**
+     * Connect to the server and delete a file, or a folder with its contents, without VFS.
+     * Links must not be followed.
+     * @param path Absolute path (decoded)
+     */
+    protected abstract fun deleteDirectly(
+        path: String,
+        host: String,
+        port: Int,
+        user: String?,
+        password: String?,
+        options: FileSystemOptions,
+    )
 
     /**
      * Get context
@@ -113,9 +157,10 @@ abstract class ApacheVfsClient(
         request: StorageRequest,
         ignoreCache: Boolean = false,
         existsRequired: Boolean = false,
+        manager: FileSystemManager = fileManager,
     ): FileObject {
         val connection = request.connection
-        return fileManager.resolveFile(request.uri, getContext(connection, ignoreCache)).also {
+        return manager.resolveFile(request.uri, getContext(connection, ignoreCache)).also {
             if (existsRequired && !it.exists()) throw StorageException.File.NotFound()
         }
     }
@@ -196,8 +241,20 @@ abstract class ApacheVfsClient(
         ignoreCache: Boolean,
     ): List<StorageFile> {
         return runHandling(request) {
-            getFileObject(request, ignoreCache = ignoreCache, existsRequired = true).use { file ->
-                file.children.filter { it.exists() }.map { it.toStorageFile() }
+            fun list(manager: FileSystemManager): List<StorageFile> {
+                return getFileObject(request, ignoreCache = ignoreCache, existsRequired = true, manager = manager).use { file ->
+                    file.children.filter { it.exists() }.map { it.toStorageFile() }
+                }
+            }
+            if (listFileManager != null) {
+                listMutexes.getOrPut(request.connection.host.lowercase()) { Mutex() }.withLock {
+                    // Share the file objects only in this listing, because the cached information becomes old.
+                    val fileSystem = getFileObject(request, ignoreCache = ignoreCache, manager = listFileManager).fileSystem
+                    listFileManager.filesCache.clear(fileSystem)
+                    list(listFileManager)
+                }
+            } else {
+                list(fileManager)
             }
         }
     }
@@ -296,8 +353,22 @@ abstract class ApacheVfsClient(
     ): Boolean {
         return runHandling(request) {
             try {
-                getFileObject(request, existsRequired = true).use { file ->
-                    file.delete()
+                getFileObject(request).use { file ->
+                    if (isDirectDeletionRequired(file)) {
+                        val connection = request.connection
+                        val fileName = file.name as GenericFileName
+                        deleteDirectly(
+                            path = fileName.pathDecoded,
+                            host = fileName.hostName,
+                            port = fileName.port,
+                            user = if (connection.isAnonymous) ANONYMOUS else connection.user,
+                            password = if (connection.isAnonymous) null else connection.password,
+                            options = getContext(connection, ignoreCache = false),
+                        )
+                    } else {
+                        if (!file.exists()) throw StorageException.File.NotFound()
+                        file.delete()
+                    }
                 }
                 true
             } catch (e: Exception) {
@@ -319,8 +390,7 @@ abstract class ApacheVfsClient(
                 file.content.outputStream.close()
             }
             val release: suspend () -> Unit = {
-                // NOTE: Not close(). VFS shares the file object for the same file,
-                // so close() also closes the streams opened by others.
+                // The streams are already closed by the callback.
                 try { file.refresh() } catch (e: Exception) { logE(e) }
                 onFileRelease()
             }
@@ -340,6 +410,7 @@ abstract class ApacheVfsClient(
     override suspend fun close() {
         removeCache()
         fileManager.close()
+        listFileManager?.close()
     }
 
     companion object {

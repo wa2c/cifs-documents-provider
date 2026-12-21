@@ -95,7 +95,7 @@ internal class JCifsNgProxyFileCallback(
     override fun onWrite(offset: Long, size: Int, data: ByteArray): Int {
         return processFileIo(coroutineContext) {
             checkAccessMode(accessMode)
-            access.write(offset, size, data)
+            access.write(accessMode.getWritePosition(offset, access.size), size, data)
         }
     }
 

@@ -22,6 +22,15 @@ enum class AccessMode(
     /** Write (append to existing content) */
     WA("rw", "wa", isWritable = true, isTruncate = false);
 
+    /**
+     * Get the position to write.
+     * The system does not pass the append flag to the file descriptor of ProxyFileDescriptorCallback,
+     * so the offset starts from 0 in append mode. Data must always be written to the end of the file.
+     */
+    fun getWritePosition(offset: Long, fileSize: Long): Long {
+        return if (this == WA) fileSize else offset
+    }
+
     companion object {
         /**
          * Get access mode from SAF mode.

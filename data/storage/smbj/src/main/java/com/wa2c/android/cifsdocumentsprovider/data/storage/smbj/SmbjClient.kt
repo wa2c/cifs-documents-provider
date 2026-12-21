@@ -7,6 +7,7 @@ import com.hierynomus.mserref.NtStatus
 import com.hierynomus.msfscc.FileAttributes
 import com.hierynomus.msfscc.fileinformation.FileAllInformation
 import com.hierynomus.mssmb2.SMB2CreateDisposition
+import com.hierynomus.mssmb2.SMB2CreateOptions
 import com.hierynomus.mssmb2.SMB2ShareAccess
 import com.hierynomus.mssmb2.SMBApiException
 import com.hierynomus.protocol.commons.EnumWithValue
@@ -14,13 +15,13 @@ import com.hierynomus.smbj.SMBClient
 import com.hierynomus.smbj.SmbConfig
 import com.hierynomus.smbj.auth.AuthenticationContext
 import com.hierynomus.smbj.session.Session
-import com.hierynomus.smbj.share.DiskEntry
 import com.hierynomus.smbj.share.DiskShare
 import com.hierynomus.smbj.share.File
 import com.rapid7.client.dcerpc.mssrvs.ServerService
 import com.rapid7.client.dcerpc.transport.SMBTransportFactories
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
 import com.wa2c.android.cifsdocumentsprovider.common.utils.appendChild
+import com.wa2c.android.cifsdocumentsprovider.common.utils.appendSeparator
 import com.wa2c.android.cifsdocumentsprovider.common.utils.fileName
 import com.wa2c.android.cifsdocumentsprovider.common.utils.isDirectoryUri
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
@@ -35,14 +36,16 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageCli
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageConnection
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageFile
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageRequest
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.FolderEntry
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.deleteFolderRecursively
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.getCause
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.isInvalidFileName
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.rename
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.toUncSeparator
-import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.uncPathToUri
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 /**
@@ -92,6 +95,8 @@ class SmbjClient(
             val config = SmbConfig.builder()
                 .withDfsEnabled(connection.enableDfs)
                 .withEncryptData(connection.enableEncryption)
+                // The directory cache conflicts with changes in the folder. (listing fails with STATUS_FILE_CLOSED)
+                .withDirectoryLeasingEnabled(false)
                 .build()
             val client = SMBClient(config)
             val port = connection.port?.toIntOrNull()
@@ -181,16 +186,88 @@ class SmbjClient(
         )
     }
 
-    private fun DiskEntry.toStorageFile(): StorageFile {
-        val isDirectory = this.fileInformation.standardInformation.isDirectory
-        val uri = this.uncPath.uncPathToUri(isDirectory) ?: throw StorageException.File.NotFound()
-        return StorageFile(
-            name = uri.fileName,
-            uri = uri,
-            size = this.fileInformation.standardInformation.endOfFile,
-            lastModified = this.fileInformation.basicInformation.changeTime.toEpochMillis(),
-            isDirectory = isDirectory
+    /**
+     * Rename or move a file or a folder.
+     */
+    private fun renameEntry(diskShare: DiskShare, sharePath: String, targetSharePath: String, targetUri: String): StorageFile {
+        return diskShare.open(
+            sharePath.trimEnd(URI_SEPARATOR),
+            setOf(AccessMask.GENERIC_READ, AccessMask.DELETE),
+            null,
+            SMB2ShareAccess.ALL,
+            SMB2CreateDisposition.FILE_OPEN,
+            null,
+        ).use { diskEntry ->
+            diskEntry.rename(targetSharePath.trimEnd(URI_SEPARATOR).toUncSeparator())
+            val info = diskEntry.fileInformation
+            info.toStorageFile(if (info.standardInformation.isDirectory) targetUri.appendSeparator() else targetUri)
+        }
+    }
+
+    /**
+     * Delete a folder and its contents. Links (reparse points) are not followed.
+     */
+    private fun deleteFolder(diskShare: DiskShare, sharePath: String) {
+        fun Long.has(attribute: FileAttributes) = EnumWithValue.EnumUtils.isSet(this, attribute)
+
+        fun openLink(path: String, accessMask: AccessMask) = diskShare.open(
+            path, setOf(accessMask), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN,
+            setOf(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT),
         )
+
+        // Delete the entry itself, even if it is a link.
+        fun deleteEntry(path: String) = openLink(path, AccessMask.DELETE).use { it.deleteOnClose() }
+
+        val attributes = openLink(sharePath, AccessMask.FILE_READ_ATTRIBUTES).use {
+            it.fileInformation.basicInformation.fileAttributes
+        }
+        if (attributes.has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT)) {
+            deleteEntry(sharePath)
+            return
+        }
+
+        deleteFolderRecursively(
+            path = sharePath,
+            getEntries = { folder ->
+                diskShare.list(folder).map {
+                    FolderEntry(
+                        name = it.fileName,
+                        isFolder = it.fileAttributes.has(FileAttributes.FILE_ATTRIBUTE_DIRECTORY)
+                                && !it.fileAttributes.has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT),
+                    )
+                }
+            },
+            deleteFile = ::deleteEntry,
+            deleteFolder = { diskShare.rmdir(it, false) },
+        )
+    }
+
+    /** The server denies renaming a folder if a file in the folder is in use. */
+    private fun isRenameInUse(request: StorageRequest): (Exception) -> Boolean = { e ->
+        request.sharePath.isDirectoryUri && (e.getCause() as? SMBApiException)?.status == NtStatus.STATUS_ACCESS_DENIED
+    }
+
+    private fun Throwable.isSharingViolation(): Boolean {
+        return (getCause() as? SMBApiException)?.status == NtStatus.STATUS_SHARING_VIOLATION
+    }
+
+    /**
+     * Retry for a while if the file is in use.
+     * The system closes a file asynchronously, so the previous handle may remain just after an app closed the file.
+     */
+    private suspend fun <T> retryInUse(
+        isInUse: (Exception) -> Boolean = { it.isSharingViolation() },
+        block: suspend () -> T,
+    ): T {
+        repeat(IN_USE_RETRY_COUNT) {
+            try {
+                return block()
+            } catch (e: Exception) {
+                if (!isInUse(e)) throw e
+            }
+            delay(IN_USE_RETRY_INTERVAL)
+        }
+        return block()
     }
 
     private suspend fun <T> runHandling(
@@ -199,7 +276,7 @@ class SmbjClient(
     ): T {
         return withContext(dispatcher) {
             try {
-                return@withContext block()
+                return@withContext retryInUse { block() }
             } catch (e: Exception) {
                 logE(e)
                 val c = e.getCause()
@@ -326,7 +403,7 @@ class SmbjClient(
                         openDiskFile(targetDiskShare, targetRequest.sharePath, isRead = false).use { targetEntry ->
                             // Copy
                             sourceEntry.remoteCopyTo(targetEntry)
-                            targetEntry.toStorageFile()
+                            targetEntry.fileInformation.toStorageFile(targetRequest.uri)
                         }
                     }
                 }
@@ -339,13 +416,9 @@ class SmbjClient(
         newName: String,
     ): StorageFile {
         return runHandling(request) {
-            useDiskShare(request) { diskShare ->
-                openDiskFile(diskShare, request.sharePath, isRead = false, existsRequired = true).use { diskEntry ->
-                    val newPath = request.sharePath.rename(newName)
-                    diskEntry.rename(newPath.toUncSeparator())
-                    diskEntry.toStorageFile()
-                }
-            }
+            retryInUse(isRenameInUse(request)) { useDiskShare(request) { diskShare ->
+                renameEntry(diskShare, request.sharePath, request.sharePath.rename(newName), request.uri.rename(newName))
+            } }
         }
     }
 
@@ -358,12 +431,9 @@ class SmbjClient(
             if (sourceRequest.connection != targetRequest.connection
                 || !sourceRequest.shareName.equals(targetRequest.shareName, ignoreCase = true)
             ) throwDifferentShare()
-            useDiskShare(sourceRequest) { diskShare ->
-                openDiskFile(diskShare, sourceRequest.sharePath, isRead = false, existsRequired = true).use { diskEntry ->
-                    diskEntry.rename(targetRequest.sharePath.toUncSeparator())
-                    diskEntry.toStorageFile()
-                }
-            }
+            retryInUse(isRenameInUse(sourceRequest)) { useDiskShare(sourceRequest) { diskShare ->
+                renameEntry(diskShare, sourceRequest.sharePath, targetRequest.sharePath, targetRequest.uri)
+            } }
         }
     }
 
@@ -371,10 +441,12 @@ class SmbjClient(
         return runHandling(request) {
             try {
                 useDiskShare(request) { diskShare ->
-                    diskShare.rm(request.sharePath)
+                    val path = request.sharePath.trimEnd(URI_SEPARATOR)
+                    if (request.sharePath.isDirectoryUri) deleteFolder(diskShare, path) else diskShare.rm(path)
                 }
                 true
             } catch (e: Exception) {
+                if (e.isSharingViolation()) throw e // retry
                 logW(e)
                 false
             }
@@ -416,6 +488,12 @@ class SmbjClient(
 
     override suspend fun close() {
         removeCache()
+    }
+
+    companion object {
+        /** Retry count and interval (ms) if the file is in use */
+        private const val IN_USE_RETRY_COUNT = 20
+        private const val IN_USE_RETRY_INTERVAL = 100L
     }
 
 }

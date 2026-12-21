@@ -328,7 +328,8 @@ class CifsDocumentsProvider : DocumentsProvider() {
         logD("deleteDocument: documentId=$documentId")
         runOnFileHandler {
             val id = storageRepository.getDocumentId(documentId)
-            storageRepository.deleteFile(id)
+            // FileNotFoundException is passed to the calling app. (IOException is not)
+            if (!storageRepository.deleteFile(id)) throw StorageException.File.NotFound()
         }
     }
 

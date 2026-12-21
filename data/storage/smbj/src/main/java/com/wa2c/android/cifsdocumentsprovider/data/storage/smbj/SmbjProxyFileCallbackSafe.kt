@@ -48,8 +48,9 @@ class SmbjProxyFileCallbackSafe(
         return processFileIo(coroutineContext) {
             checkAccessMode(accessMode)
             val currentSize = getSize()
-            file.write(data, offset, 0, size).toInt().also {
-                fileSize = maxOf(currentSize, offset + it)
+            val position = accessMode.getWritePosition(offset, currentSize)
+            file.write(data, position, 0, size).toInt().also {
+                fileSize = maxOf(currentSize, position + it)
             }
         }
     }

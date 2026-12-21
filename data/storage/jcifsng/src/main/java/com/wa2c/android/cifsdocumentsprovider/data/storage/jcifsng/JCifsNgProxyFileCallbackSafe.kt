@@ -72,9 +72,10 @@ internal class JCifsNgProxyFileCallbackSafe(
         return processFileIo(coroutineContext) {
             checkAccessMode(accessMode)
             val currentSize = getSize()
-            access.seek(offset)
+            val position = accessMode.getWritePosition(offset, currentSize)
+            access.seek(position)
             access.write(data, 0, size)
-            fileSize = maxOf(currentSize, offset + size)
+            fileSize = maxOf(currentSize, position + size)
             size
         }
     }

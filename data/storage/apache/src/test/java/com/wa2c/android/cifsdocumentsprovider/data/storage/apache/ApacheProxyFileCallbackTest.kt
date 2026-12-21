@@ -81,10 +81,12 @@ class ApacheProxyFileCallbackTest {
     fun write_append() {
         val file = folder.newFile().apply { writeText("abc") }
         createCallback(file, AccessMode.WA).run {
-            onWrite(3, 3, "def".toByteArray())
+            // The offset starts from 0, because the system drops the append flag.
+            onWrite(0, 3, "def".toByteArray())
+            onWrite(3, 3, "ghi".toByteArray())
             onRelease()
         }
-        assertEquals("abcdef", file.readText())
+        assertEquals("abcdefghi", file.readText())
     }
 
     @Test

@@ -3,9 +3,14 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.apache
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.CONNECTION_TIMEOUT
 import com.wa2c.android.cifsdocumentsprovider.common.values.READ_TIMEOUT
+import com.wa2c.android.cifsdocumentsprovider.common.values.URI_SEPARATOR
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageConnection
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.FolderEntry
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.deleteFolderRecursively
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import org.apache.commons.net.ftp.FTPClient
+import org.apache.commons.net.ftp.FTPReply
 import org.apache.commons.vfs2.FileSystemOptions
 import org.apache.commons.vfs2.provider.ftp.FtpClientFactory
 import org.apache.commons.vfs2.provider.ftp.FtpFileSystemConfigBuilder
@@ -20,7 +25,7 @@ import java.time.Duration
 class ApacheFtpClient(
     private val isFtps: Boolean,
     dispatcher: CoroutineDispatcher = Dispatchers.IO,
-): ApacheVfsClient(dispatcher) {
+): ApacheVfsClient(dispatcher, isParentCacheRequired = true) {
 
     override fun applyOptions(options: FileSystemOptions, storageConnection: StorageConnection) {
         val ftpConnection = storageConnection as StorageConnection.Ftp
@@ -43,6 +48,50 @@ class ApacheFtpClient(
         }
     }
 
+    /**
+     * Connect and login. Working directory is not specified, so it stays at the initial directory after login.
+     */
+    private fun createClient(host: String, port: Int, user: String?, password: String?, options: FileSystemOptions): FTPClient {
+        return if (isFtps) {
+            FtpsClientFactory.createConnection(host, port, user?.toCharArray(), password?.toCharArray(), null, options)
+        } else {
+            FtpClientFactory.createConnection(host, port, user?.toCharArray(), password?.toCharArray(), null, options)
+        }
+    }
+
+    override fun deleteDirectly(
+        path: String,
+        host: String,
+        port: Int,
+        user: String?,
+        password: String?,
+        options: FileSystemOptions,
+    ) {
+        val client = createClient(host, port, user, password, options)
+        try {
+            // The server rejects this for a folder. If this is a link, only the link is deleted.
+            if (client.deleteFile(path)) return
+            deleteFolderRecursively(
+                path = path,
+                getEntries = { folder ->
+                    // Move to the folder, because some servers do not accept LIST with a path including spaces.
+                    if (!client.changeWorkingDirectory(folder)) throw IOException(client.replyString)
+                    val files = client.listFiles()
+                    if (!FTPReply.isPositiveCompletion(client.replyCode)) throw IOException(client.replyString)
+                    // isDirectory is false for a link.
+                    files.filterNotNull().map { FolderEntry(it.name, it.isDirectory) }
+                },
+                deleteFile = { if (!client.deleteFile(it)) throw IOException(client.replyString) },
+                deleteFolder = {
+                    client.changeWorkingDirectory(URI_SEPARATOR.toString()) // The current folder may not be deleted
+                    if (!client.removeDirectory(it)) throw IOException(client.replyString)
+                },
+            )
+        } finally {
+            try { client.disconnect() } catch (e: IOException) { logW(e) }
+        }
+    }
+
     override fun readHomePath(
         host: String,
         port: Int,
@@ -50,12 +99,7 @@ class ApacheFtpClient(
         password: String?,
         options: FileSystemOptions,
     ): String? {
-        // Working directory is not specified, so it stays at the initial directory after login.
-        val client = if (isFtps) {
-            FtpsClientFactory.createConnection(host, port, user?.toCharArray(), password?.toCharArray(), null, options)
-        } else {
-            FtpClientFactory.createConnection(host, port, user?.toCharArray(), password?.toCharArray(), null, options)
-        }
+        val client = createClient(host, port, user, password, options)
         return try {
             client.printWorkingDirectory()
         } catch (e: IOException) {

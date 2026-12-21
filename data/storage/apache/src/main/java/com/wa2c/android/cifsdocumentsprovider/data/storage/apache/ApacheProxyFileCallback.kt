@@ -129,9 +129,10 @@ internal class ApacheProxyFileCallback(
             // Apache VFS does not support random writing. Only writing to the end of the file is allowed.
             // Check before opening the stream, so as not to break the existing content.
             // https://commons.apache.org/proper/commons-vfs/filesystems.html
-            if (offset != getSize()) throw StorageException.Operation.RandomAccessNotPermitted()
+            val position = accessMode.getWritePosition(offset, getSize())
+            if (position != getSize()) throw StorageException.Operation.RandomAccessNotPermitted()
             checkError { getWriteAccess().write(data, 0, size) }
-            currentSize = offset + size
+            currentSize = position + size
             size
         }
     }

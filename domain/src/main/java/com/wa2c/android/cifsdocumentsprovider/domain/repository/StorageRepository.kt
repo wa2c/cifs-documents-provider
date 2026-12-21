@@ -1,5 +1,6 @@
 package com.wa2c.android.cifsdocumentsprovider.domain.repository
 
+import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.util.Size
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
@@ -16,6 +17,7 @@ import com.wa2c.android.cifsdocumentsprovider.data.db.ConnectionSettingDao
 import com.wa2c.android.cifsdocumentsprovider.data.preference.AppPreferencesDataStore
 import com.wa2c.android.cifsdocumentsprovider.data.preference.AppPreferencesDataStore.Companion.getFirst
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageRequest
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.isInvalidFileName
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.rename
 import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.StorageClientManager
 import com.wa2c.android.cifsdocumentsprovider.domain.IoDispatcher
@@ -198,11 +200,17 @@ class StorageRepository @Inject internal constructor(
     }
 
     /**
-     * Delete a file.
+     * Delete a file, or a folder with its contents.
      */
     suspend fun deleteFile(documentId: DocumentId): Boolean {
         logD("deleteFile: documentId=$documentId")
         return withContext(dispatcher) {
+            // Never delete the root folder of the connection
+            val names = documentId.path.split(URI_SEPARATOR).filter { it.isNotEmpty() }
+            if (documentId.isRoot || names.isEmpty() || names.any { Uri.decode(it).isInvalidFileName }) {
+                throw StorageException.Operation.Unsupported(UnsupportedOperationException("This folder cannot be deleted."))
+            }
+
             val request = getStorageRequest(documentId) ?: return@withContext false
             if (request.connection.readOnly) throw StorageException.Operation.ReadOnly()
 
