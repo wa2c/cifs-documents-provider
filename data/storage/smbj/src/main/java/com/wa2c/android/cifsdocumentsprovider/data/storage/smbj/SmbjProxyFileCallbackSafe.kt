@@ -23,14 +23,16 @@ class SmbjProxyFileCallbackSafe(
 
     override val coroutineContext: CoroutineContext = Dispatchers.IO + Job()
 
-    /** File size */
-    private val fileSize: Long by lazy {
-        processFileIo(coroutineContext) { file.fileInformation.standardInformation.endOfFile }
+    /** File size including the written data */
+    private var fileSize: Long? = null
+
+    private fun getSize(): Long {
+        return fileSize ?: file.fileInformation.standardInformation.endOfFile.also { fileSize = it }
     }
 
     @Throws(ErrnoException::class)
     override fun onGetSize(): Long {
-        return fileSize
+        return processFileIo(coroutineContext) { getSize() }
     }
 
     @Throws(ErrnoException::class)
@@ -45,7 +47,10 @@ class SmbjProxyFileCallbackSafe(
     override fun onWrite(offset: Long, size: Int, data: ByteArray): Int {
         return processFileIo(coroutineContext) {
             checkAccessMode(accessMode)
-            file.write(data, offset, 0, size).toInt()
+            val currentSize = getSize()
+            file.write(data, offset, 0, size).toInt().also {
+                fileSize = maxOf(currentSize, offset + it)
+            }
         }
     }
     

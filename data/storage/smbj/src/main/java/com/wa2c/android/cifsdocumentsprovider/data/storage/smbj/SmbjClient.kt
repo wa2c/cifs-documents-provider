@@ -124,6 +124,12 @@ class SmbjClient(
         }
     }
 
+    private fun throwDifferentShare(): Nothing {
+        throw StorageException.Operation.Unsupported(
+            UnsupportedOperationException("Copying or moving between different shares is not supported.")
+        )
+    }
+
     /**
      * Get DiskShare
      */
@@ -314,6 +320,8 @@ class SmbjClient(
         return runHandling(sourceRequest) {
             useDiskShare(sourceRequest) { diskShare ->
                 useDiskShare(targetRequest) { targetDiskShare ->
+                    // Check before creating the target file
+                    if (diskShare !== targetDiskShare) throwDifferentShare()
                     openDiskFile(diskShare, sourceRequest.sharePath, isRead = true, existsRequired = true).use { sourceEntry ->
                         openDiskFile(targetDiskShare, targetRequest.sharePath, isRead = false).use { targetEntry ->
                             // Copy
@@ -346,6 +354,10 @@ class SmbjClient(
         targetRequest: StorageRequest,
     ): StorageFile {
         return runHandling(sourceRequest) {
+            // Renaming works only in the same share
+            if (sourceRequest.connection != targetRequest.connection
+                || !sourceRequest.shareName.equals(targetRequest.shareName, ignoreCase = true)
+            ) throwDifferentShare()
             useDiskShare(sourceRequest) { diskShare ->
                 openDiskFile(diskShare, sourceRequest.sharePath, isRead = false, existsRequired = true).use { diskEntry ->
                     diskEntry.rename(targetRequest.sharePath.toUncSeparator())

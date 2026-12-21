@@ -3,6 +3,7 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.manager
 import android.icu.number.IntegerWidth
 import android.os.ParcelFileDescriptor
 import android.util.Size
+import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
 import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
 import com.wa2c.android.cifsdocumentsprovider.common.values.ThumbnailType
@@ -11,6 +12,7 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.ApacheSftpClie
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageClient
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageFile
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageRequest
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.moveFileByCopy
 import com.wa2c.android.cifsdocumentsprovider.data.storage.jcifsng.JCifsNgClient
 import com.wa2c.android.cifsdocumentsprovider.data.storage.smbj.SmbjClient
 import javax.inject.Inject
@@ -118,8 +120,20 @@ class StorageClientManager @Inject constructor(
         return getClient(request.connection.storage).renameFile(request, newName)
     }
 
+    /**
+     * Move file.
+     * @param targetRequest Target. Must not exist.
+     */
     suspend fun moveFile(sourceRequest: StorageRequest, targetRequest: StorageRequest): StorageFile {
-        return getClient(sourceRequest.connection.storage).moveFile(sourceRequest, targetRequest)
+        val source = sourceRequest.connection
+        val target = targetRequest.connection
+        return when {
+            source.id == target.id -> getClient(source.storage).moveFile(sourceRequest, targetRequest)
+            source.storage == target.storage -> getClient(source.storage).moveFileByCopy(sourceRequest, targetRequest)
+            else -> throw StorageException.Operation.Unsupported(
+                UnsupportedOperationException("Moving between different storage types is not supported.")
+            )
+        }
     }
 
     suspend fun deleteFile(request: StorageRequest): Boolean {

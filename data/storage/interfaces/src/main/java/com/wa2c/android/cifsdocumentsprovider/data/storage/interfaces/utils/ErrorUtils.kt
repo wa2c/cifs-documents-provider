@@ -21,11 +21,16 @@ fun <T> processFileIo(context: CoroutineContext, process: suspend CoroutineScope
         }
     } catch (e: IOException) {
         logE(e)
+        if (e is StorageException.Operation.RandomAccessNotPermitted) throw ErrnoException("Writing", OsConstants.ESPIPE, e)
         when (e.cause) {
             is ErrnoException -> throw (e.cause as ErrnoException)
             is StorageException -> throw ErrnoException("Writing", OsConstants.EBADF, e)
             else -> throw ErrnoException("I/O", OsConstants.EIO, e)
         }
+    } catch (e: RuntimeException) {
+        // e.g. SMBRuntimeException
+        logE(e)
+        throw ErrnoException("I/O", OsConstants.EIO, e)
     }
 }
 

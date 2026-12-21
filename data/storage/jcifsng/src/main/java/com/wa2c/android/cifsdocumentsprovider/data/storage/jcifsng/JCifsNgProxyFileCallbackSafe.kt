@@ -37,9 +37,12 @@ internal class JCifsNgProxyFileCallbackSafe(
 
     override val coroutineContext: CoroutineContext = Dispatchers.IO + Job()
 
-    /** File size */
-    private val fileSize: Long by lazy {
-        processFileIo(coroutineContext) { access.length() }
+    /** File size including the written data */
+    private var fileSize: Long? = null
+
+    private fun getSize(): Long {
+        // SmbFile caches attributes, so the length may be stale after truncation.
+        return fileSize ?: (if (accessMode.isTruncate) 0L else access.length()).also { fileSize = it }
     }
 
     private val accessLazy: Lazy<SmbRandomAccessFile> = lazy {
@@ -52,7 +55,7 @@ internal class JCifsNgProxyFileCallbackSafe(
 
     @Throws(ErrnoException::class)
     override fun onGetSize(): Long {
-        return fileSize
+        return processFileIo(coroutineContext) { getSize() }
     }
 
     @Throws(ErrnoException::class)
@@ -68,8 +71,10 @@ internal class JCifsNgProxyFileCallbackSafe(
     override fun onWrite(offset: Long, size: Int, data: ByteArray): Int {
         return processFileIo(coroutineContext) {
             checkAccessMode(accessMode)
+            val currentSize = getSize()
             access.seek(offset)
             access.write(data, 0, size)
+            fileSize = maxOf(currentSize, offset + size)
             size
         }
     }

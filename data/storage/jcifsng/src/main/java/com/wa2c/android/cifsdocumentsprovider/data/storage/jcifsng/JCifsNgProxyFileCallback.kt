@@ -23,6 +23,7 @@ import com.wa2c.android.cifsdocumentsprovider.common.utils.logE
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.BackgroundBufferReader
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.BackgroundBufferWriter
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.BufferedFileAccess
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.checkAccessMode
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.processFileIo
 import jcifs.smb.SmbFile
@@ -43,72 +44,50 @@ internal class JCifsNgProxyFileCallback(
 
     override val coroutineContext: CoroutineContext = Dispatchers.IO + Job()
 
-    /** File size */
-    private val fileSize: Long by lazy {
-        // SmbFile caches attributes, so the length may be stale after truncation.
-        if (accessMode.isTruncate) 0L else processFileIo(coroutineContext) { smbFile.length() }
-    }
-
-    private var reader: BackgroundBufferReader? = null
-
-    private var writer: BackgroundBufferWriter? = null
-
     private var outputAccess: SmbRandomAccessFile? = null
 
-    private fun getReader(): BackgroundBufferReader {
-        return processFileIo(coroutineContext) {
-            writer?.let {
-                writer = null
-                try {
-                    it.close() // Write the remaining data before closing the output
-                } finally {
-                    outputAccess?.close()
-                    outputAccess = null
-                    logD("Writer released")
-                }
-            }
+    /** A writable file has separate handles for reading and writing, so both sharing modes are required. */
+    private val sharing = if (accessMode.isWritable) {
+        SmbFile.FILE_SHARE_READ or SmbFile.FILE_SHARE_WRITE or SmbFile.FILE_SHARE_DELETE
+    } else {
+        SmbFile.FILE_SHARE_READ
+    }
 
-            reader ?: BackgroundBufferReader(fileSize) { start, array, off, len ->
-                smbFile.openRandomAccess(accessMode.smbMode, SmbFile.FILE_SHARE_READ).use { access ->
+    private val access = BufferedFileAccess(
+        // SmbFile caches attributes, so the length may be stale after truncation.
+        getInitialSize = { if (accessMode.isTruncate) 0L else smbFile.length() },
+        createReader = { fileSize ->
+            BackgroundBufferReader(fileSize) { start, array, off, len ->
+                smbFile.openRandomAccess(AccessMode.R.smbMode, sharing).use { access ->
                     access.seek(start)
                     access.read(array, off, len)
                 }
-            }.also {
-                reader = it
-                logD("Reader created")
             }
-        }
-    }
-
-    private fun getWriter(): BackgroundBufferWriter {
-        return processFileIo(coroutineContext) {
-            reader?.let {
-                it.close()
-                reader = null
-                logD("Reader released")
-            }
-
-            writer ?: BackgroundBufferWriter { start, array, off, len ->
-                (outputAccess ?: smbFile.openRandomAccess(accessMode.smbMode, SmbFile.FILE_SHARE_WRITE).also { outputAccess = it }).let { access ->
+        },
+        createWriter = {
+            BackgroundBufferWriter { start, array, off, len ->
+                (outputAccess ?: smbFile.openRandomAccess(accessMode.smbMode, sharing).also { outputAccess = it }).let { access ->
                     access.seek(start)
                     access.write(array, off, len)
                 }
-            }.also {
-                writer = it
-                logD("Writer created")
             }
-        }
-    }
+        },
+        onWriterClosed = {
+            val output = outputAccess
+            outputAccess = null
+            output?.close()
+        },
+    )
 
     @Throws(ErrnoException::class)
     override fun onGetSize(): Long {
-        return fileSize
+        return processFileIo(coroutineContext) { access.size }
     }
 
     @Throws(ErrnoException::class)
     override fun onRead(offset: Long, size: Int, data: ByteArray): Int {
         return processFileIo(coroutineContext) {
-            getReader().readBuffer(offset, size, data)
+            access.read(offset, size, data)
         }
     }
 
@@ -116,33 +95,27 @@ internal class JCifsNgProxyFileCallback(
     override fun onWrite(offset: Long, size: Int, data: ByteArray): Int {
         return processFileIo(coroutineContext) {
             checkAccessMode(accessMode)
-            getWriter().writeBuffer(offset, size, data)
+            access.write(offset, size, data)
         }
     }
 
     @Throws(ErrnoException::class)
     override fun onFsync() {
-        processFileIo(coroutineContext) {
-            // Write the buffered data, and report the writing error if any.
-            writer?.flush()
-        }
+        processFileIo(coroutineContext) { access.flush() }
     }
 
-    @Throws(ErrnoException::class)
     override fun onRelease() {
         logD("onRelease")
-        processFileIo(coroutineContext) {
-            try {
-                reader?.close()
-                writer?.close()
-            } finally {
+        try {
+            processFileIo(coroutineContext) {
                 try {
-                    outputAccess?.close()
-                } catch (e: Exception) {
-                    logE(e)
+                    access.close()
+                } finally {
+                    onFileRelease()
                 }
-                onFileRelease()
             }
+        } catch (e: Exception) {
+            logE(e) // The caller cannot receive the error of release.
         }
     }
 

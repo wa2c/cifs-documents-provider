@@ -4,13 +4,17 @@ import android.os.ProxyFileDescriptorCallback
 import android.system.ErrnoException
 import com.hierynomus.smbj.share.File
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
+import com.wa2c.android.cifsdocumentsprovider.common.utils.logE
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.BackgroundBufferReader
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.BackgroundBufferWriter
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.BufferedFileAccess
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.checkAccessMode
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.processFileIo
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import java.io.IOException
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -24,28 +28,30 @@ class SmbjProxyFileCallback(
 
     override val coroutineContext: CoroutineContext = Dispatchers.IO + Job()
 
-    /** File size */
-    private val fileSize: Long by lazy {
-        processFileIo(coroutineContext) { file.fileInformation.standardInformation.endOfFile }
-    }
-
-    private val readerLazy = lazy {
-        BackgroundBufferReader(fileSize) { start, array, off, len ->
-            file.read(array, start, off, len)
-        }
-    }
-
-    private val reader: BackgroundBufferReader get() = readerLazy.value
+    private val access = BufferedFileAccess(
+        getInitialSize = { file.fileInformation.standardInformation.endOfFile },
+        createReader = { fileSize ->
+            BackgroundBufferReader(fileSize) { start, array, off, len ->
+                file.read(array, start, off, len)
+            }
+        },
+        createWriter = {
+            BackgroundBufferWriter { start, array, off, len ->
+                val size = file.write(array, start, off, len)
+                if (size != len.toLong()) throw IOException("Incomplete writing: $size / $len")
+            }
+        },
+    )
 
     @Throws(ErrnoException::class)
     override fun onGetSize(): Long {
-        return fileSize
+        return processFileIo(coroutineContext) { access.size }
     }
 
     @Throws(ErrnoException::class)
     override fun onRead(offset: Long, size: Int, data: ByteArray): Int {
         return processFileIo(coroutineContext) {
-            reader.readBuffer(offset, size, data)
+            access.read(offset, size, data)
         }
     }
 
@@ -53,26 +59,28 @@ class SmbjProxyFileCallback(
     override fun onWrite(offset: Long, size: Int, data: ByteArray): Int {
         return processFileIo(coroutineContext) {
             checkAccessMode(accessMode)
-            file.writeAsync(data, offset, 0, size)
-            size
+            access.write(offset, size, data)
         }
     }
     
     @Throws(ErrnoException::class)
     override fun onFsync() {
-        // Nothing to do
+        // Write the buffered data, and report the writing error if any.
+        processFileIo(coroutineContext) { access.flush() }
     }
 
-    @Throws(ErrnoException::class)
     override fun onRelease() {
         logD("onRelease: ${file.uncPath}")
-        processFileIo(coroutineContext) {
-            logD("release begin")
-            if (readerLazy.isInitialized()) {
-                reader.close()
+        try {
+            processFileIo(coroutineContext) {
+                try {
+                    access.close()
+                } finally {
+                    onFileRelease()
+                }
             }
-            onFileRelease()
-            logD("release end")
+        } catch (e: Exception) {
+            logE(e) // The caller cannot receive the error of release.
         }
     }
 

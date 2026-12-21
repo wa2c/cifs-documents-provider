@@ -319,7 +319,9 @@ abstract class ApacheVfsClient(
                 file.content.outputStream.close()
             }
             val release: suspend () -> Unit = {
-                try { file.close() } catch (e: Exception) { logE(e) }
+                // NOTE: Not close(). VFS shares the file object for the same file,
+                // so close() also closes the streams opened by others.
+                try { file.refresh() } catch (e: Exception) { logE(e) }
                 onFileRelease()
             }
             ApacheProxyFileCallback(file, mode, release)

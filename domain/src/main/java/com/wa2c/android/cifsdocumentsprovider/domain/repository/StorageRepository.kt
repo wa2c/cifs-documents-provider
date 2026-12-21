@@ -10,10 +10,13 @@ import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logE
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
+import com.wa2c.android.cifsdocumentsprovider.common.values.ProtocolType
+import com.wa2c.android.cifsdocumentsprovider.common.values.URI_SEPARATOR
 import com.wa2c.android.cifsdocumentsprovider.data.db.ConnectionSettingDao
 import com.wa2c.android.cifsdocumentsprovider.data.preference.AppPreferencesDataStore
 import com.wa2c.android.cifsdocumentsprovider.data.preference.AppPreferencesDataStore.Companion.getFirst
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageRequest
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.rename
 import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.StorageClientManager
 import com.wa2c.android.cifsdocumentsprovider.domain.IoDispatcher
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.addExtension
@@ -210,7 +213,7 @@ class StorageRepository @Inject internal constructor(
     }
 
     /**
-     * Rename file
+     * Rename file. A number is appended to the name if another file with the same name exists.
      */
     suspend fun renameFile(documentId: DocumentId, newName: String): DocumentId? {
         logD("renameFile: documentId:=$documentId:, newName=$newName")
@@ -218,8 +221,18 @@ class StorageRepository @Inject internal constructor(
             val request = getStorageRequest(documentId) ?: return@withContext null
             if (request.connection.readOnly) throw StorageException.Operation.ReadOnly()
 
+            val currentName = request.uri.fileName
+            if (newName == currentName) return@withContext documentId
+
+            // Avoid overwriting the existing file. (VFS deletes it)
+            val targetRequest = request.replacePathByUri(request.uri.rename(newName)).let {
+                // On SMB, changing only the case points to the same file. (The server rejects overwriting)
+                val isCaseChange = request.connection.storage.protocol == ProtocolType.SMB && newName.equals(currentName, ignoreCase = true)
+                if (isCaseChange) it else it.toUniqueRequest(request.uri.isDirectoryUri)
+            }
+
             runFileBlocking(request) {
-                storageClientManager.renameFile(request, newName).let {
+                storageClientManager.renameFile(request, targetRequest.uri.substringAfterLast(URI_SEPARATOR)).let {
                     DocumentId.fromConnection(request.connection, it)
                 }
             }
@@ -259,7 +272,7 @@ class StorageRepository @Inject internal constructor(
     }
 
     /**
-     * Move file
+     * Move file. A number is appended to the name if the same name exists in the target.
      * @return Target Document ID
      */
     suspend fun moveFile(sourceDocumentId: DocumentId, targetParentDocumentId: DocumentId): DocumentId? {
@@ -267,8 +280,16 @@ class StorageRepository @Inject internal constructor(
         return withContext(dispatcher) {
             val sourceRequest = getStorageRequest(sourceDocumentId) ?: return@withContext null
             val targetDocumentId = targetParentDocumentId.appendChild(sourceRequest.uri.fileName) ?: return@withContext null
-            val targetRequest = getStorageRequest(targetDocumentId) ?: return@withContext null
-            if (sourceRequest.connection.readOnly || targetRequest.connection.readOnly) throw StorageException.Operation.ReadOnly()
+            val baseTargetRequest = getStorageRequest(targetDocumentId) ?: return@withContext null
+            if (sourceRequest.connection.readOnly || baseTargetRequest.connection.readOnly) throw StorageException.Operation.ReadOnly()
+
+            // Moving to the same folder: nothing to do
+            if (sourceRequest.connection.id == baseTargetRequest.connection.id
+                && sourceRequest.uri.trimEnd(URI_SEPARATOR) == baseTargetRequest.uri.trimEnd(URI_SEPARATOR)
+            ) return@withContext sourceDocumentId
+
+            // Avoid overwriting the existing file. (VFS deletes it)
+            val targetRequest = baseTargetRequest.toUniqueRequest(sourceRequest.uri.isDirectoryUri)
 
             runFileBlocking(sourceRequest) {
                 runFileBlocking(targetRequest) {

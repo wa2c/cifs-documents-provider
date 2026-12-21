@@ -7,10 +7,11 @@ import com.wa2c.android.cifsdocumentsprovider.common.values.UNC_START
 import com.wa2c.android.cifsdocumentsprovider.common.values.URI_SEPARATOR
 
 /**
- * Rename URI name
+ * Rename the last segment of the URI or path. (The trailing separator is removed)
  */
 fun String.rename(newName: String): String {
-    return substringBeforeLast(URI_SEPARATOR) + URI_SEPARATOR + newName
+    val path = trimEnd(URI_SEPARATOR)
+    return path.substring(0, path.lastIndexOf(URI_SEPARATOR) + 1) + newName
 }
 
 /** Convert UNC Path (\\<server>\<share>\<path> to URI (smb://<server>/<share>/<path>) */
