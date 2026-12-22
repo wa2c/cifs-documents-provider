@@ -137,11 +137,7 @@ class EditRepository @Inject internal constructor(
         logD("getHomeConnection: ${connection.uri}")
         return withContext(dispatcher) {
             val request = connection.toDataModel().toStorageRequest()
-            try {
-                storageClientManager.getHomePath(request)?.let { connection.copy(folder = it) }
-            } finally {
-                storageClientManager.removeCache(request)
-            }
+            storageClientManager.getHomePath(request)?.let { connection.copy(folder = it) }
         }
     }
 
@@ -152,9 +148,9 @@ class EditRepository @Inject internal constructor(
         logD("Connection check: ${connection.uri}")
         return withContext(dispatcher) {
             val request = connection.toDataModel().toStorageRequest()
-            // check connection
+            // check connection (The connections in use must not be closed, so the cache is ignored and not removed.)
             try {
-                storageClientManager.getChildren(request, true)
+                storageClientManager.getChildren(request, ignoreCache = true)
                 try {
                     // check key
                     connection.keyFileUri?.let { loadKeyFile(it) }
@@ -169,8 +165,6 @@ class EditRepository @Inject internal constructor(
                 } else {
                     ConnectionResult.Failure(e)
                 }
-            } finally {
-                storageClientManager.removeCache(request)
             }
         }
     }

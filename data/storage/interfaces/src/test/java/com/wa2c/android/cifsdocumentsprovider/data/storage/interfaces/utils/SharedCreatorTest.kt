@@ -1,4 +1,4 @@
-package com.wa2c.android.cifsdocumentsprovider.data.storage.smbj
+package com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils
 
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertThrows

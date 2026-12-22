@@ -19,6 +19,7 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageCon
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageFile
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageRequest
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.getCause
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.SharedCreator
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.rename
 import jcifs.CIFSContext
 import jcifs.config.PropertyConfiguration
@@ -59,15 +60,24 @@ class JCifsNgClient(
         }
     }
 
-    /**
-     * Get auth by user. Anonymous if user and password are empty.
-     */
-    private fun getCifsContext(
-        connection: StorageConnection.Cifs,
-        ignoreCache: Boolean,
-    ): CIFSContext {
-        if (!ignoreCache) { contextCache[connection]?.let { return it } }
+    /** Creating contexts. If several are created at the same time, caching one closes the others in use. */
+    private val contextCreator = SharedCreator<StorageConnection, CIFSContext>()
 
+    /**
+     * Get the cached context.
+     */
+    private fun getCifsContext(connection: StorageConnection.Cifs): CIFSContext {
+        contextCache[connection]?.let { return it }
+        return contextCreator.get(connection) {
+            // It may have been created just before.
+            contextCache[connection] ?: createCifsContext(connection).also { contextCache.put(connection, it) }
+        }
+    }
+
+    /**
+     * Create a context. Anonymous if user and password are empty.
+     */
+    private fun createCifsContext(connection: StorageConnection.Cifs): CIFSContext {
         val property = Properties().apply {
             if (isSmb1) {
                 setProperty("jcifs.smb.client.minVersion", "SMB1")
@@ -92,22 +102,40 @@ class JCifsNgClient(
             }
         }
         logD("CIFSContext Created: $context")
-        return CIFSContextWrapper(context).also {
-            contextCache.put(connection, it)
-        }
+        return CIFSContextWrapper(context)
     }
 
     /**
      * Get SMB file
      */
-    private fun getSmbFile(request: StorageRequest, ignoreCache: Boolean = false, existsRequired: Boolean = false): SmbFile {
-        val connection = request.connection as StorageConnection.Cifs
-        val context = getCifsContext(connection, ignoreCache)
+    private fun getSmbFile(
+        request: StorageRequest,
+        existsRequired: Boolean = false,
+        context: CIFSContext = getCifsContext(request.connection as StorageConnection.Cifs),
+    ): SmbFile {
         return SmbFile(request.uri, context).apply {
             connectTimeout = CONNECTION_TIMEOUT
             readTimeout = READ_TIMEOUT
         }.also {
             if (existsRequired && !it.exists()) throw StorageException.File.NotFound()
+        }
+    }
+
+    /**
+     * Use SMB file.
+     * @param ignoreCache True to use a new context, which is closed after use. The contexts in use are not affected.
+     */
+    private fun <T> useSmbFile(request: StorageRequest, ignoreCache: Boolean, existsRequired: Boolean, process: (SmbFile) -> T): T {
+        if (!ignoreCache) return getSmbFile(request, existsRequired).use(process)
+        val context = createCifsContext(request.connection as StorageConnection.Cifs)
+        try {
+            return getSmbFile(request, existsRequired, context).use(process)
+        } finally {
+            try {
+                context.close() // Disconnect
+            } catch (e: Exception) {
+                logW(e)
+            }
         }
     }
 
@@ -159,7 +187,7 @@ class JCifsNgClient(
      */
     override suspend fun getFile(request: StorageRequest, ignoreCache: Boolean): StorageFile {
         return  runHandling(request) {
-            getSmbFile(request, ignoreCache = ignoreCache, existsRequired = true).use { it.toStorageFile() }
+            useSmbFile(request, ignoreCache = ignoreCache, existsRequired = true) { it.toStorageFile() }
         }
     }
 
@@ -170,7 +198,7 @@ class JCifsNgClient(
         return  runHandling(request) {
             // The URI of a folder must end with a separator. Otherwise the URIs of the children are wrong.
             val folderRequest = if (request.uri.isDirectoryUri) request else request.copy(path = request.path?.appendSeparator())
-            getSmbFile(folderRequest, ignoreCache = ignoreCache).use { parent ->
+            useSmbFile(folderRequest, ignoreCache = ignoreCache, existsRequired = false) { parent ->
                 parent.listFiles().map { child ->
                     child.use { it.toStorageFile() }
                 }

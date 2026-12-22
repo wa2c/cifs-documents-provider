@@ -37,6 +37,7 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageCon
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageFile
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageRequest
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.FolderEntry
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.SharedCreator
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.deleteFolderRecursively
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.getCause
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.isInvalidFileName
@@ -102,34 +103,57 @@ class SmbjClient(
     /**
      * Get session
      */
-    private fun getSession(connection: StorageConnection.Cifs, forced: Boolean = false): Session {
-        if (!forced) getCachedSession(connection)?.let { return it }
+    private fun getSession(connection: StorageConnection.Cifs): Session {
+        getCachedSession(connection)?.let { return it }
         return sessionCreator.get(connection) {
             // It may have been created just before.
-            if (!forced) getCachedSession(connection)?.let { return@get it }
-
-            val config = SmbConfig.builder()
-                .withDfsEnabled(connection.enableDfs)
-                .withEncryptData(connection.enableEncryption)
-                // The directory cache conflicts with changes in the folder. (listing fails with STATUS_FILE_CLOSED)
-                .withDirectoryLeasingEnabled(false)
-                .build()
-            val client = SMBClient(config)
-            val port = connection.port?.toIntOrNull()
-
-            val context = when {
-                connection.isAnonymous -> AuthenticationContext.anonymous() // Anonymous
-                connection.isGuest -> AuthenticationContext.guest() // Guest if empty username
-                else -> AuthenticationContext(
-                    connection.user,
-                    (connection.password ?: "").toCharArray(),
-                    connection.domain
-                )
-            }
-
-            (port?.let { client.connect(connection.host, it) } ?: client.connect(connection.host))
-                .authenticate(context).also { sessionCache.put(connection, it) }
+            getCachedSession(connection) ?: createSession(connection).also { sessionCache.put(connection, it) }
         }
+    }
+
+    /**
+     * Use a session.
+     * @param temporary True to use a new session, which is closed after use. The sessions in use are not affected.
+     */
+    private fun <T> useSession(connection: StorageConnection.Cifs, temporary: Boolean, process: (Session) -> T): T {
+        if (!temporary) return process(getSession(connection))
+        val session = createSession(connection)
+        try {
+            return process(session)
+        } finally {
+            try {
+                session.connection.close() // Log off and disconnect
+            } catch (e: Exception) {
+                logW(e)
+            }
+        }
+    }
+
+    /**
+     * Create a session
+     */
+    private fun createSession(connection: StorageConnection.Cifs): Session {
+        val config = SmbConfig.builder()
+            .withDfsEnabled(connection.enableDfs)
+            .withEncryptData(connection.enableEncryption)
+            // The directory cache conflicts with changes in the folder. (listing fails with STATUS_FILE_CLOSED)
+            .withDirectoryLeasingEnabled(false)
+            .build()
+        val client = SMBClient(config)
+        val port = connection.port?.toIntOrNull()
+
+        val context = when {
+            connection.isAnonymous -> AuthenticationContext.anonymous() // Anonymous
+            connection.isGuest -> AuthenticationContext.guest() // Guest if empty username
+            else -> AuthenticationContext(
+                connection.user,
+                (connection.password ?: "").toCharArray(),
+                connection.domain
+            )
+        }
+
+        return (port?.let { client.connect(connection.host, it) } ?: client.connect(connection.host))
+            .authenticate(context)
     }
 
     /**
@@ -156,12 +180,16 @@ class SmbjClient(
      */
     private fun <T> useDiskShare(request: StorageRequest, ignoreCache: Boolean = false, process: (DiskShare) -> T): T {
         val connection = request.connection as StorageConnection.Cifs
+        if (ignoreCache) {
+            // The share is closed with the session.
+            return useSession(connection, temporary = true) { process(it.connectShare(request.shareName) as DiskShare) }
+        }
         val key = connection.copy(folder = request.shareName)
-        val diskShare = (if (ignoreCache) null else getCachedDiskShare(key)) ?: diskShareCreator.get(key) {
+        val diskShare = getCachedDiskShare(key) ?: diskShareCreator.get(key) {
             // It may have been created just before.
-            if (!ignoreCache) getCachedDiskShare(key)?.let { return@get it }
+            getCachedDiskShare(key)?.let { return@get it }
 
-            (getSession(connection, ignoreCache).connectShare(request.shareName) as DiskShare).also {
+            (getSession(connection).connectShare(request.shareName) as DiskShare).also {
                 // Putting the same instance closes it.
                 if (diskShareCache[key] !== it) diskShareCache.put(key, it)
             }
@@ -340,10 +368,10 @@ class SmbjClient(
             if (request.isRoot) {
                 // Root
                 val connection = request.connection as StorageConnection.Cifs
-                val session = getSession(connection, ignoreCache)
-                val transport = SMBTransportFactories.SRVSVC.getTransport(session)
-                val serverService = ServerService(transport)
-                serverService.shares0
+                useSession(connection, temporary = ignoreCache) { session ->
+                    val transport = SMBTransportFactories.SRVSVC.getTransport(session)
+                    ServerService(transport).shares0
+                }
                     .filter { !it.netName.isInvalidFileName }
                     .map { info ->
                         StorageFile(

@@ -1,4 +1,4 @@
-package com.wa2c.android.cifsdocumentsprovider.data.storage.smbj
+package com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils
 
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ExecutionException
@@ -8,7 +8,7 @@ import java.util.concurrent.FutureTask
  * Runs only one creation for each key at the same time.
  * The other callers wait for it and receive the same result or the same error.
  */
-internal class SharedCreator<K : Any, V> {
+class SharedCreator<K : Any, V> {
 
     private val tasks = ConcurrentHashMap<K, FutureTask<V>>()
 
