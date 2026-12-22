@@ -200,28 +200,38 @@ class SmbjClient(
 
     /**
      * Open File
+     * @param existsRequired True not to create the file. Checking it before opening is not used, because each request may wait long while a large file is read.
      */
     private fun openDiskFile(diskShare: DiskShare, sharePath: String, isRead: Boolean, existsRequired: Boolean = false, isTruncate: Boolean = false): File {
-        if (existsRequired && !diskShare.exists(sharePath)) throw StorageException.File.NotFound()
-        return if (isRead) {
-            diskShare.openFile(
-                sharePath.ifEmpty { "/" },
-                setOf(AccessMask.GENERIC_READ),
-                setOf(FileAttributes.FILE_ATTRIBUTE_NORMAL),
-                // Allow the other handles, e.g. writing the same file in this app, as JCIFS-ng does.
-                SMB2ShareAccess.ALL,
-                SMB2CreateDisposition.FILE_OPEN,
-                null,
-            )
-        } else {
-            diskShare.openFile(
-                sharePath,
-                setOf(AccessMask.GENERIC_READ, AccessMask.GENERIC_WRITE, AccessMask.DELETE),
-                setOf(FileAttributes.FILE_ATTRIBUTE_NORMAL),
-                SMB2ShareAccess.ALL,
-                if (isTruncate) SMB2CreateDisposition.FILE_OVERWRITE_IF else SMB2CreateDisposition.FILE_OPEN_IF,
-                null,
-            )
+        return try {
+            if (isRead) {
+                diskShare.openFile(
+                    sharePath.ifEmpty { "/" },
+                    setOf(AccessMask.GENERIC_READ),
+                    setOf(FileAttributes.FILE_ATTRIBUTE_NORMAL),
+                    // Allow the other handles, e.g. writing the same file in this app, as JCIFS-ng does.
+                    SMB2ShareAccess.ALL,
+                    SMB2CreateDisposition.FILE_OPEN,
+                    null,
+                )
+            } else {
+                diskShare.openFile(
+                    sharePath,
+                    setOf(AccessMask.GENERIC_READ, AccessMask.GENERIC_WRITE, AccessMask.DELETE),
+                    setOf(FileAttributes.FILE_ATTRIBUTE_NORMAL),
+                    SMB2ShareAccess.ALL,
+                    when {
+                        existsRequired && isTruncate -> SMB2CreateDisposition.FILE_OVERWRITE
+                        existsRequired -> SMB2CreateDisposition.FILE_OPEN
+                        isTruncate -> SMB2CreateDisposition.FILE_OVERWRITE_IF
+                        else -> SMB2CreateDisposition.FILE_OPEN_IF
+                    },
+                    null,
+                )
+            }
+        } catch (e: SMBApiException) {
+            if (existsRequired && e.status in notFoundStatus) throw StorageException.File.NotFound(e)
+            throw e
         }
     }
 
@@ -543,6 +553,8 @@ class SmbjClient(
         /** Retry count and interval (ms) if the file is in use */
         private const val IN_USE_RETRY_COUNT = 20
         private const val IN_USE_RETRY_INTERVAL = 100L
+
+        private val notFoundStatus = setOf(NtStatus.STATUS_OBJECT_NAME_NOT_FOUND, NtStatus.STATUS_OBJECT_PATH_NOT_FOUND)
     }
 
 }
