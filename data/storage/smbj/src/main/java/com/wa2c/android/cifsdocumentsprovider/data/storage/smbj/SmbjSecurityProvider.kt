@@ -1,18 +1,21 @@
 package com.wa2c.android.cifsdocumentsprovider.data.storage.smbj
 
+import com.hierynomus.security.AEADBlockCipher
 import com.hierynomus.security.Mac
 import com.hierynomus.security.SecurityProvider
 import com.hierynomus.security.bc.BCSecurityProvider
 import com.hierynomus.security.jce.JceMac
+import com.hierynomus.security.jce.JceSecurityProvider
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
 
 /**
- * Security provider of SMBJ, which uses the platform MACs if available.
- * SMB 3 signs every message with AES-CMAC, and the BouncyCastle one (default of SMBJ) is so slow that it limits the transfer speed.
- * (1 MB takes about 600 ms with BouncyCastle, and about 7 ms with the platform one on Pixel 6a.)
+ * Security provider of SMBJ, which uses the platform MACs and ciphers if available.
+ * SMB 3 signs or encrypts every message, and the BouncyCastle ones (default of SMBJ) are so slow that they limit the transfer speed.
+ * (1 MB takes about 600 ms for AES-CMAC and 900 ms for AES-GCM with BouncyCastle, and less than 10 ms with the platform ones on Pixel 6a.)
  * The others, e.g. MD4 for NTLM, are not in the platform, so BouncyCastle is used for them.
+ * AES-CCM (encryption before SMB 3.1.1) is not used from the platform, because it is not fast there.
  */
 internal class SmbjSecurityProvider(
     private val delegate: SecurityProvider = BCSecurityProvider(),
@@ -26,6 +29,13 @@ internal class SmbjSecurityProvider(
         return delegate.getMac(name)
     }
 
+    override fun getAEADBlockCipher(name: String): AEADBlockCipher {
+        if (name.uppercase(Locale.ROOT) in JCE_CIPHER_NAMES && isAvailable(name) { javax.crypto.Cipher.getInstance(name) }) {
+            return jceProvider.getAEADBlockCipher(name)
+        }
+        return delegate.getAEADBlockCipher(name)
+    }
+
     companion object {
         /** SMBJ MAC names (upper case) to platform MAC names */
         private val JCE_MAC_NAMES = mapOf(
@@ -33,16 +43,23 @@ internal class SmbjSecurityProvider(
             "HMACSHA256" to "HmacSHA256", // SMB 2 signing
         )
 
-        /** Platform MAC availabilities */
+        /** Platform cipher names (upper case) */
+        private val JCE_CIPHER_NAMES = setOf(
+            "AES/GCM/NOPADDING", // SMB 3.1.1 encryption
+        )
+
+        private val jceProvider = JceSecurityProvider()
+
+        /** Platform algorithm availabilities */
         private val availabilities = ConcurrentHashMap<String, Boolean>()
 
-        private fun isAvailable(jceName: String): Boolean {
+        private fun isAvailable(jceName: String, getInstance: (String) -> Any = { javax.crypto.Mac.getInstance(it) }): Boolean {
             return availabilities.getOrPut(jceName) {
                 try {
-                    javax.crypto.Mac.getInstance(jceName)
+                    getInstance(jceName)
                     true
                 } catch (e: Exception) {
-                    logW("Platform MAC is not available: $jceName")
+                    logW("Platform algorithm is not available: $jceName")
                     false
                 }
             }

@@ -1,10 +1,12 @@
 package com.wa2c.android.cifsdocumentsprovider.data.storage.smbj
 
+import com.hierynomus.security.Cipher
 import com.hierynomus.security.bc.BCSecurityProvider
 import com.hierynomus.security.jce.JceMac
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import javax.crypto.spec.GCMParameterSpec
 
 class SmbjSecurityProviderTest {
 
@@ -37,6 +39,32 @@ class SmbjSecurityProviderTest {
         val expected = hex("5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843")
         assertArrayEquals(expected, mac(provider, "HmacSHA256", key, data))
         assertArrayEquals(expected, mac(BCSecurityProvider(), "HmacSHA256", key, data))
+    }
+
+    @Test
+    fun aesGcm_platform() {
+        // GCM spec (McGrew & Viega) Test Case 3
+        val key = hex("feffe9928665731c6d6a8f9467308308")
+        val nonce = hex("cafebabefacedbaddecaf888")
+        val plain = hex("d9313225f88406e5a55909c5aff5269a86a7a9531534f7da2e4c303d8a318a721c3c0c95956809532fcf0e2449a6b525b16aedf5aa0de657ba637b391aafd255")
+        val cipher = hex("42831ec2217774244b7221b784d0d49ce3aa212f2c02a4e035c17e2329aca12e21d514b25466931c7d8f6a5aac84aa051ba30b396a0aac973d58e091473f5985")
+        val tag = hex("4d5c2af327cd64a62cf35abd2ba6fab4")
+        val name = "AES/GCM/NoPadding"
+
+        // Encrypt as SMBJ does
+        val encrypted = SmbjSecurityProvider().getAEADBlockCipher(name).run {
+            init(Cipher.CryptMode.ENCRYPT, key, GCMParameterSpec(128, nonce))
+            doFinal(plain, 0, plain.size)
+        }
+        assertArrayEquals(cipher + tag, encrypted)
+
+        // Decrypt as SMBJ does
+        val decrypted = SmbjSecurityProvider().getAEADBlockCipher(name).run {
+            init(Cipher.CryptMode.DECRYPT, key, GCMParameterSpec(128, nonce))
+            val bytes = update(cipher, 0, cipher.size) ?: ByteArray(0)
+            bytes + doFinal(tag, 0, tag.size)
+        }
+        assertArrayEquals(plain, decrypted)
     }
 
     @Test
