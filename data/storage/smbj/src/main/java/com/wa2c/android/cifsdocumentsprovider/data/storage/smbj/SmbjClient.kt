@@ -87,11 +87,27 @@ class SmbjClient(
         }
     }
 
+    /** Creating sessions and disk shares. If several are created at the same time, caching one closes the others in use. */
+    private val sessionCreator = SharedCreator<StorageConnection, Session>()
+    private val diskShareCreator = SharedCreator<StorageConnection, DiskShare>()
+
+    private fun getCachedSession(connection: StorageConnection): Session? {
+        return sessionCache[connection]?.takeIf { it.connection.isConnected }
+    }
+
+    private fun getCachedDiskShare(key: StorageConnection): DiskShare? {
+        return diskShareCache[key]?.takeIf { it.isConnected && it.treeConnect.session.connection.isConnected }
+    }
+
     /**
      * Get session
      */
     private fun getSession(connection: StorageConnection.Cifs, forced: Boolean = false): Session {
-        return if (!forced) { sessionCache[connection]?.takeIf { it.connection.isConnected } } else { null } ?: let {
+        if (!forced) getCachedSession(connection)?.let { return it }
+        return sessionCreator.get(connection) {
+            // It may have been created just before.
+            if (!forced) getCachedSession(connection)?.let { return@get it }
+
             val config = SmbConfig.builder()
                 .withDfsEnabled(connection.enableDfs)
                 .withEncryptData(connection.enableEncryption)
@@ -141,9 +157,13 @@ class SmbjClient(
     private fun <T> useDiskShare(request: StorageRequest, ignoreCache: Boolean = false, process: (DiskShare) -> T): T {
         val connection = request.connection as StorageConnection.Cifs
         val key = connection.copy(folder = request.shareName)
-        val diskShare = if (!ignoreCache) { diskShareCache[key]?.takeIf { it.isConnected } } else { null } ?: let {
+        val diskShare = (if (ignoreCache) null else getCachedDiskShare(key)) ?: diskShareCreator.get(key) {
+            // It may have been created just before.
+            if (!ignoreCache) getCachedDiskShare(key)?.let { return@get it }
+
             (getSession(connection, ignoreCache).connectShare(request.shareName) as DiskShare).also {
-                diskShareCache.put(key, it)
+                // Putting the same instance closes it.
+                if (diskShareCache[key] !== it) diskShareCache.put(key, it)
             }
         }
         return process(diskShare)
