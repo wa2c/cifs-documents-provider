@@ -4,6 +4,8 @@ import android.os.ProxyFileDescriptorCallback
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.URI_SEPARATOR
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 import java.util.concurrent.ConcurrentHashMap
 
@@ -54,6 +56,24 @@ internal class WritingFiles {
     }
 
     /**
+     * Wait until the files just in the folder are released.
+     * A server may return the old size of a file in the list until the file is closed.
+     */
+    suspend fun awaitChildrenReleased(
+        folderUri: String,
+        openTimeout: Long = INFO_OPEN_TIMEOUT,
+        releaseTimeout: Long = LIST_RELEASE_TIMEOUT,
+    ) {
+        val prefix = folderUri.trimEnd(URI_SEPARATOR) + URI_SEPARATOR
+        val targets = entries.filter { it.path.startsWith(prefix) && !it.path.substring(prefix.length).contains(URI_SEPARATOR) }
+        if (targets.isEmpty()) return
+        // Wait at the same time, so that the waiting time does not increase with the number of the files.
+        coroutineScope {
+            targets.forEach { launch { it.awaitReleased(openTimeout, releaseTimeout) } }
+        }
+    }
+
+    /**
      * Create the callback which removes the entry on release.
      */
     fun createCallback(entry: Entry, callback: ProxyFileDescriptorCallback): ProxyFileDescriptorCallback {
@@ -78,5 +98,7 @@ internal class WritingFiles {
         private const val RELEASE_TIMEOUT = 30_000L
         /** For getting the file information, because an app may get it repeatedly while writing. */
         const val INFO_OPEN_TIMEOUT = 300L
+        /** For listing, so as not to stop showing the list for long. */
+        const val LIST_RELEASE_TIMEOUT = 5_000L
     }
 }

@@ -97,6 +97,7 @@ class StorageClientManager @Inject constructor(
     }
 
     suspend fun getChildren(request: StorageRequest, ignoreCache: Boolean = false): List<StorageFile> {
+        writingFiles.awaitChildrenReleased(request.uri)
         return getClient(request.connection.storage).getChildren(request, ignoreCache)
     }
 
