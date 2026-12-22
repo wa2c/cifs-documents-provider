@@ -46,12 +46,11 @@ internal class JCifsNgProxyFileCallback(
 
     private var outputAccess: SmbRandomAccessFile? = null
 
-    /** A writable file has separate handles for reading and writing, so both sharing modes are required. */
-    private val sharing = if (accessMode.isWritable) {
-        SmbFile.FILE_SHARE_READ or SmbFile.FILE_SHARE_WRITE or SmbFile.FILE_SHARE_DELETE
-    } else {
-        SmbFile.FILE_SHARE_READ
-    }
+    /**
+     * Allow all the other handles, as the default of JCIFS-ng.
+     * A writable file has separate handles for reading and writing, and a file may be read while it is written in this app.
+     */
+    private val sharing = SmbFile.FILE_SHARE_READ or SmbFile.FILE_SHARE_WRITE or SmbFile.FILE_SHARE_DELETE
 
     private val access = BufferedFileAccess(
         // SmbFile caches the attributes got on open, so the length may be old if the previous writing was not completed then.
