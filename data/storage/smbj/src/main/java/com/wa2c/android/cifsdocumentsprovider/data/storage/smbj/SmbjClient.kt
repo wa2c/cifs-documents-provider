@@ -208,7 +208,8 @@ class SmbjClient(
                 sharePath.ifEmpty { "/" },
                 setOf(AccessMask.GENERIC_READ),
                 setOf(FileAttributes.FILE_ATTRIBUTE_NORMAL),
-                setOf(SMB2ShareAccess.FILE_SHARE_READ),
+                // Allow the other handles, e.g. writing the same file in this app, as JCIFS-ng does.
+                SMB2ShareAccess.ALL,
                 SMB2CreateDisposition.FILE_OPEN,
                 null,
             )

@@ -124,6 +124,20 @@ class CifsDocumentsProvider : DocumentsProvider() {
         }
     }
 
+    /**
+     * Run opening a file.
+     * IOException is not passed to the calling app, which receives null instead of an error. FileNotFoundException is passed.
+     */
+    private fun <T> runOpening(function: suspend () -> T): T {
+        return try {
+            runOnFileHandler(function)
+        } catch (e: FileNotFoundException) {
+            throw e
+        } catch (e: IOException) {
+            throw FileNotFoundException((e.cause ?: e).localizedMessage).apply { initCause(e) }
+        }
+    }
+
     /** Lifecycle owner */
     private val lifecycleOwner = WorkerLifecycleOwner()
 
@@ -279,7 +293,7 @@ class CifsDocumentsProvider : DocumentsProvider() {
         sizeHint: Point?,
         signal: CancellationSignal?,
     ): AssetFileDescriptor {
-        return runOnFileHandler {
+        return runOpening {
             val id = storageRepository.getDocumentId(documentId)
             storageRepository.getThumbnailDescriptor(id, sizeHint?.x, sizeHint?.y) {  } ?: let {
                 throw StorageException.File.NotFound()
@@ -297,7 +311,7 @@ class CifsDocumentsProvider : DocumentsProvider() {
     ): ParcelFileDescriptor {
         logD("openDocument: documentId=$documentId")
         val accessMode = AccessMode.fromSafMode(mode)
-        return runOnFileHandler {
+        return runOpening {
             val id = storageRepository.getDocumentId(documentId)
             storageRepository.getFileDescriptor(id, accessMode) { } ?: let {
                 throw StorageException.File.NotFound()
