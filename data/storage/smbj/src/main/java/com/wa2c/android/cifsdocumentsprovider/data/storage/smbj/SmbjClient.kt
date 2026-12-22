@@ -138,6 +138,8 @@ class SmbjClient(
             .withEncryptData(connection.enableEncryption)
             // The directory cache conflicts with changes in the folder. (listing fails with STATUS_FILE_CLOSED)
             .withDirectoryLeasingEnabled(false)
+            // The default BouncyCastle MAC is too slow to sign SMB 3 messages.
+            .withSecurityProvider(SmbjSecurityProvider())
             .build()
         val client = SMBClient(config)
         val port = connection.port?.toIntOrNull()
