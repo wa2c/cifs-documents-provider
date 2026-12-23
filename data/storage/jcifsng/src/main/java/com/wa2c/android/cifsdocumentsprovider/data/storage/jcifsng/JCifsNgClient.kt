@@ -46,6 +46,10 @@ class JCifsNgClient(
     private val dispatcher: CoroutineDispatcher = Dispatchers.IO,
 ): StorageClient {
 
+    init {
+        JCifsNgCryptoProvider.init()
+    }
+
     /** Session cache */
     private val contextCache = object : LruCache<StorageConnection, CIFSContext>(OPEN_FILE_LIMIT_MAX) {
         override fun entryRemoved(evicted: Boolean, key: StorageConnection?, oldValue: CIFSContext?, newValue: CIFSContext?) {
