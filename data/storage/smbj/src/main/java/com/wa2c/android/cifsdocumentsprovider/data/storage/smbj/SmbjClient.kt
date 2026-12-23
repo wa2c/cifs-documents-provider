@@ -558,7 +558,7 @@ class SmbjClient(
         private const val IN_USE_RETRY_COUNT = 20
         private const val IN_USE_RETRY_INTERVAL = 100L
         /** SMB read size. Smaller sizes reduce the waiting of the other requests, but too small ones reduce the speed. */
-        private const val READ_BUFFER_SIZE = 128 * 1024
+        internal const val READ_BUFFER_SIZE = 128 * 1024
 
         private val notFoundStatus = setOf(NtStatus.STATUS_OBJECT_NAME_NOT_FOUND, NtStatus.STATUS_OBJECT_PATH_NOT_FOUND)
     }

@@ -31,7 +31,8 @@ class SmbjProxyFileCallback(
     private val access = BufferedFileAccess(
         getInitialSize = { file.fileInformation.standardInformation.endOfFile },
         createReader = { fileSize ->
-            BackgroundBufferReader(fileSize) { start, array, off, len ->
+            // A buffer is read by one request. Several requests for a buffer make the reading after seeking slow.
+            BackgroundBufferReader(fileSize, SmbjClient.READ_BUFFER_SIZE) { start, array, off, len ->
                 file.read(array, start, off, len)
             }
         },
