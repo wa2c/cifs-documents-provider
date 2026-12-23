@@ -15,7 +15,7 @@ import java.util.concurrent.ConcurrentHashMap
  * SMB 3 signs or encrypts every message, and the BouncyCastle ones (default of SMBJ) are so slow that they limit the transfer speed.
  * (1 MB takes about 600 ms for AES-CMAC and 900 ms for AES-GCM with BouncyCastle, and less than 10 ms with the platform ones on Pixel 6a.)
  * The others, e.g. MD4 for NTLM, are not in the platform, so BouncyCastle is used for them.
- * AES-CCM (encryption before SMB 3.1.1) is not used from the platform, because it is not fast there.
+ * AES-CCM (encryption before SMB 3.1.1) is not fast in the platform, so it is made of the platform AES. (See [AesCcmCipher])
  */
 internal class SmbjSecurityProvider(
     private val delegate: SecurityProvider = BCSecurityProvider(),
@@ -33,6 +33,9 @@ internal class SmbjSecurityProvider(
         if (name.uppercase(Locale.ROOT) in JCE_CIPHER_NAMES && isAvailable(name) { javax.crypto.Cipher.getInstance(name) }) {
             return jceProvider.getAEADBlockCipher(name)
         }
+        if (name.uppercase(Locale.ROOT) == CCM_NAME && AesCcmCipher.isAvailable) {
+            return AesCcmCipher()
+        }
         return delegate.getAEADBlockCipher(name)
     }
 
@@ -47,6 +50,9 @@ internal class SmbjSecurityProvider(
         private val JCE_CIPHER_NAMES = setOf(
             "AES/GCM/NOPADDING", // SMB 3.1.1 encryption
         )
+
+        /** AES-CCM name (upper case) (SMB 3.0 and 3.0.2 encryption) */
+        private const val CCM_NAME = "AES/CCM/NOPADDING"
 
         private val jceProvider = JceSecurityProvider()
 
