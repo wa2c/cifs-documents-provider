@@ -15,6 +15,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import java.io.IOException
+import java.util.concurrent.ExecutionException
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -38,8 +39,21 @@ class SmbjProxyFileCallback(
         },
         createWriter = {
             BackgroundBufferWriter { start, array, off, len ->
-                val size = file.write(array, start, off, len)
-                if (size != len.toLong()) throw IOException("Incomplete writing: $size / $len")
+                // A buffer is written by several requests in parallel, because a request waits for the response.
+                // (SMBJ checks that each request is written completely.)
+                val futures = (0 until len step WRITE_PART_SIZE).map { partOffset ->
+                    file.writeAsync(array, start + partOffset, off + partOffset, minOf(WRITE_PART_SIZE, len - partOffset))
+                }
+                // Wait for all the requests not to leave any in flight, then throw the first error if any.
+                val errors = futures.mapNotNull { future ->
+                    try {
+                        future.get()
+                        null
+                    } catch (e: ExecutionException) {
+                        e.cause ?: e
+                    }
+                }
+                errors.firstOrNull()?.let { throw it as? IOException ?: IOException(it) }
             }
         },
     )
@@ -83,6 +97,11 @@ class SmbjProxyFileCallback(
         } catch (e: Exception) {
             logE(e) // The caller cannot receive the error of release.
         }
+    }
+
+    companion object {
+        /** Size of a writing request. A buffer (1 MB) is written by 4 requests in parallel. */
+        private const val WRITE_PART_SIZE = 256 * 1024
     }
 
 }
