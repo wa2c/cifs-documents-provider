@@ -31,6 +31,7 @@ import jcifs.smb.SmbRandomAccessFile
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import java.util.concurrent.ConcurrentLinkedQueue
 import kotlin.coroutines.CoroutineContext
 
 /**
@@ -47,6 +48,15 @@ internal class JCifsNgProxyFileCallback(
     private var outputAccess: SmbRandomAccessFile? = null
 
     /**
+     * Handles for reading. They are reused, because opening a file for each buffer is slow.
+     * Each one is used by one reading at a time, because it has the file pointer.
+     */
+    private val readHandles = ConcurrentLinkedQueue<SmbRandomAccessFile>()
+
+    
+    private var isReleased = false
+
+    /**
      * Allow all the other handles, as the default of JCIFS-ng.
      * A writable file has separate handles for reading and writing, and a file may be read while it is written in this app.
      */
@@ -56,8 +66,9 @@ internal class JCifsNgProxyFileCallback(
         // SmbFile caches the attributes got on open, so the length may be old if the previous writing was not completed then.
         getInitialSize = { if (accessMode.isTruncate) 0L else SmbFile(smbFile.locator.url, smbFile.context).use { it.length() } },
         createReader = { fileSize ->
-            BackgroundBufferReader(fileSize) { start, array, off, len ->
-                smbFile.openRandomAccess(AccessMode.R.smbMode, sharing).use { access ->
+            // A small buffer makes the reading after seeking fast. (A large one is read by many requests one after another.)
+            BackgroundBufferReader(fileSize, READ_BUFFER_SIZE) { start, array, off, len ->
+                useReadHandle { access ->
                     access.seek(start)
                     access.read(array, off, len)
                 }
@@ -77,6 +88,34 @@ internal class JCifsNgProxyFileCallback(
             output?.close()
         },
     )
+
+    private fun <T> useReadHandle(process: (SmbRandomAccessFile) -> T): T {
+        val handle = readHandles.poll() ?: smbFile.openRandomAccess(AccessMode.R.smbMode, sharing)
+        val result = try {
+            process(handle)
+        } catch (e: Exception) {
+            // It may be broken.
+            closeHandle(handle)
+            throw e
+        }
+        readHandles.add(handle)
+        if (isReleased) closeReadHandles() // Released while reading
+        return result
+    }
+
+    private fun closeReadHandles() {
+        while (true) {
+            closeHandle(readHandles.poll() ?: break)
+        }
+    }
+
+    private fun closeHandle(handle: SmbRandomAccessFile) {
+        try {
+            handle.close()
+        } catch (e: Exception) {
+            logE(e)
+        }
+    }
 
     @Throws(ErrnoException::class)
     override fun onGetSize(): Long {
@@ -110,12 +149,19 @@ internal class JCifsNgProxyFileCallback(
                 try {
                     access.close()
                 } finally {
+                    isReleased = true
+                    closeReadHandles()
                     onFileRelease()
                 }
             }
         } catch (e: Exception) {
             logE(e) // The caller cannot receive the error of release.
         }
+    }
+
+    companion object {
+        /** Buffer size for reading */
+        private const val READ_BUFFER_SIZE = 128 * 1024
     }
 
 }
