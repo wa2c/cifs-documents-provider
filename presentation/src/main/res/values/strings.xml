@@ -72,7 +72,7 @@
     <string name="edit_folder_title">Folder</string>
     <string name="edit_folder_hint">\&quot;/\&quot; if empty</string>
     <string name="edit_option_section_title">Option</string>
-    <string name="edit_option_safe_transfer_label">Safe data transfer</string>
+    <string name="edit_option_safe_transfer_label">Disable parallel transfer</string>
     <string name="edit_option_read_only_label">Read only</string>
     <string name="edit_option_extension_label">Add extension when saving</string>
     <string name="edit_option_thumbnail_label">Thumbnail</string>
@@ -128,8 +128,8 @@
     <string name="settings_set_language">Language</string>
     <string name="settings_open_file_limit">Open file limit\n(App restart required)</string>
     <string name="settings_set_use_foreground">Show notification when opening files</string>
-    <string name="settings_set_use_as_local">Use as local storage\n(Device reboot required)</string>
     <string name="settings_set_use_exif_thumbnail">Use embedded thumbnails</string>
+    <string name="settings_set_use_as_local">Use as local storage\n(Device reboot required)</string>
     <string name="settings_section_transfer">Import / Export</string>
     <string name="settings_transfer_export">Export connection settings</string>
     <string name="settings_transfer_export_dialog_password">Password (1-32 characters)</string>

@@ -72,7 +72,7 @@
     <string name="edit_folder_title">ဖိုင်တွဲများ </string>
     <string name="edit_folder_hint">\&quot;/\&quot; လျှင်ဗလာ  </string>
     <string name="edit_option_section_title">ရွေးချယ်မှု</string>
-    <string name="edit_option_safe_transfer_label">လုံခြုံသောဒေတာလွှဲပြောင်းခြင်း</string>
+    <string name="edit_option_safe_transfer_label">အပြိုင် လွှဲပြောင်းခြင်းကို ပိတ်ပါ</string>
     <string name="edit_option_read_only_label">ဖတ်ရန် အတွက်သာ</string>
     <string name="edit_option_extension_label">သိမ်းဆည်းသည့်အခါ တိုးချဲ့မှုထည့်ပါ။</string>
     <string name="edit_option_thumbnail_label">ပုံအသေး</string>
@@ -128,8 +128,8 @@
     <string name="settings_set_language">ဘာသာစကား</string>
     <string name="settings_open_file_limit">ဖိုင်ကန့်သတ်ချက်ကို ဖွင့်ပါ။\n(အက်ပ်ကို ပြန်လည်စတင်ရန် လိုအပ်သည်)</string>
     <string name="settings_set_use_foreground">ဖိုင်များကိုဖွင့်သည့်အခါ အကြောင်းကြားချက်ကို ပြပါ။</string>
+    <string name="settings_set_use_exif_thumbnail">ထည့်သွင်းထားသော thumbnail များကို အသုံးပြုပါ</string>
     <string name="settings_set_use_as_local">ဒေသတွင်းသိုလှောင်မှုအဖြစ် အသုံးပြုပါ။\n(စက်ပစ္စည်းကို ပြန်လည်စတင်ရန် လိုအပ်သည်)</string>
-    <string name="settings_set_use_exif_thumbnail">ထည့်သွင်းထားသော thumbnail များကို အသုံးပြုပါ</string>
     <string name="settings_section_transfer">သွင်းကုန်/ပို့ကုန်</string>
     <string name="settings_transfer_export">ချိတ်ဆက်မှုဆက်တင်များကို ထုတ်ယူပါ။</string>
     <string name="settings_transfer_export_dialog_password">စကားဝှက် (၁-၃၂ လုံး)</string>

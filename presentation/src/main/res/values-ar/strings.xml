@@ -72,7 +72,7 @@
     <string name="edit_folder_title">المجلد</string>
     <string name="edit_folder_hint">\&quot;/\&quot; إذا كان خاليا</string>
     <string name="edit_option_section_title">خيارات</string>
-    <string name="edit_option_safe_transfer_label">نقل بيانات آمن</string>
+    <string name="edit_option_safe_transfer_label">تعطيل النقل المتوازي</string>
     <string name="edit_option_read_only_label">يقرأ فقط</string>
     <string name="edit_option_extension_label">أضف وصلة عند الحفظ</string>
     <string name="edit_option_thumbnail_label">ظفري</string>
@@ -128,8 +128,8 @@
     <string name="settings_set_language">اللغة</string>
     <string name="settings_open_file_limit">تحديد الملفات المفتوحة\n(يجب إعادة تشغيل التطبيق)</string>
     <string name="settings_set_use_foreground">أظهر الإشعارات عند فتح الملفات</string>
-    <string name="settings_set_use_as_local">محاكاة الذاكرة المحلية\n(مطلوب إعادة تشغيل الجهاز)</string>
     <string name="settings_set_use_exif_thumbnail">استخدام الصور المصغرة المضمنة</string>
+    <string name="settings_set_use_as_local">محاكاة الذاكرة المحلية\n(مطلوب إعادة تشغيل الجهاز)</string>
     <string name="settings_section_transfer">استيراد / تصدير</string>
     <string name="settings_transfer_export">تصدير إعدادات الاتصال</string>
     <string name="settings_transfer_export_dialog_password">كلمة المرور (1-32 حرفًا)</string>

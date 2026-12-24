@@ -72,7 +72,7 @@
     <string name="edit_folder_title">Ordner</string>
     <string name="edit_folder_hint">„/“ wenn leer</string>
     <string name="edit_option_section_title">Option</string>
-    <string name="edit_option_safe_transfer_label">Sichere Datenübertragung</string>
+    <string name="edit_option_safe_transfer_label">Parallele Übertragung deaktivieren</string>
     <string name="edit_option_read_only_label">Nur lesen</string>
     <string name="edit_option_extension_label">Erweiterung beim Speichern hinzufügen</string>
     <string name="edit_option_thumbnail_label">Miniaturansicht</string>
@@ -128,8 +128,8 @@
     <string name="settings_set_language">Sprache</string>
     <string name="settings_open_file_limit">Limit für geöffnete Dateien\n(Neustart der App erforderlich)</string>
     <string name="settings_set_use_foreground">Benachrichtigung beim Öffnen von Dateien anzeigen</string>
-    <string name="settings_set_use_as_local">Als lokalen Speicher verwenden\n(Neustart des Geräts erforderlich)</string>
     <string name="settings_set_use_exif_thumbnail">Eingebettete Vorschaubilder verwenden</string>
+    <string name="settings_set_use_as_local">Als lokalen Speicher verwenden\n(Neustart des Geräts erforderlich)</string>
     <string name="settings_section_transfer">Importieren / Exportieren</string>
     <string name="settings_transfer_export">Verbindungseinstellungen exportieren</string>
     <string name="settings_transfer_export_dialog_password">Passwort (1–32 Zeichen)</string>

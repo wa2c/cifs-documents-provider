@@ -72,7 +72,7 @@
     <string name="edit_folder_title">Cesta</string>
     <string name="edit_folder_hint">\&quot;/\&quot; ak nevyplníte</string>
     <string name="edit_option_section_title">možnosti</string>
-    <string name="edit_option_safe_transfer_label">Bezpečný prenos dát</string>
+    <string name="edit_option_safe_transfer_label">Vypnúť paralelný prenos</string>
     <string name="edit_option_read_only_label">Iba na čítanie</string>
     <string name="edit_option_extension_label">Pridať príponu pri ukladaní súborov</string>
     <string name="edit_option_thumbnail_label">Miniatúra</string>
@@ -128,8 +128,8 @@
     <string name="settings_set_language">Jazyk</string>
     <string name="settings_open_file_limit">Otvoriť limit súboru\n(Vyžaduje sa reštart aplikácie)</string>
     <string name="settings_set_use_foreground">Pri otváraní súborov zobraziť upozornenia</string>
-    <string name="settings_set_use_as_local">Použite ako miestne úložisko\n(Vyžaduje sa reštart zariadenia)</string>
     <string name="settings_set_use_exif_thumbnail">Použiť vložené miniatúry</string>
+    <string name="settings_set_use_as_local">Použite ako miestne úložisko\n(Vyžaduje sa reštart zariadenia)</string>
     <string name="settings_section_transfer">Import / Export</string>
     <string name="settings_transfer_export">Exportovať nastavenia pripojenia</string>
     <string name="settings_transfer_export_dialog_password">Heslo (1-32 znakov)</string>

@@ -72,7 +72,7 @@
     <string name="edit_folder_title">フォルダ</string>
     <string name="edit_folder_hint">未入力の場合は \&quot;/\&quot;</string>
     <string name="edit_option_section_title">オプション</string>
-    <string name="edit_option_safe_transfer_label">安全なデータ転送</string>
+    <string name="edit_option_safe_transfer_label">並列転送を行わない</string>
     <string name="edit_option_read_only_label">読込み専用</string>
     <string name="edit_option_extension_label">保存時に拡張子を付与</string>
     <string name="edit_option_thumbnail_label">サムネイル</string>
@@ -128,8 +128,8 @@
     <string name="settings_set_language">言語</string>
     <string name="settings_open_file_limit">開けるファイル上限\n(アプリの再起動が必要)</string>
     <string name="settings_set_use_foreground">ファイル利用時に通知を表示</string>
-    <string name="settings_set_use_as_local">ローカルストレージとして使う\n(デバイスの再起動が必要)</string>
     <string name="settings_set_use_exif_thumbnail">埋め込みサムネイルを使う</string>
+    <string name="settings_set_use_as_local">ローカルストレージとして使う\n(デバイスの再起動が必要)</string>
     <string name="settings_section_transfer">エクスポート / インポート</string>
     <string name="settings_transfer_export">接続設定のエクスポート</string>
     <string name="settings_transfer_export_dialog_password">パスワード (1-32文字)</string>
