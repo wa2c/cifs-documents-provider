@@ -28,6 +28,7 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.chec
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.processFileIo
 import jcifs.smb.SmbFile
 import jcifs.smb.SmbRandomAccessFile
+import jcifs.smb.SmbTreeHandleInternal
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -78,7 +79,7 @@ internal class JCifsNgProxyFileCallback(
         getInitialSize = { if (accessMode.isTruncate) 0L else SmbFile(smbFile.locator.url, smbFile.context).use { it.length() } },
         createReader = { fileSize ->
             // A small buffer makes the reading after seeking fast. (A large one is read by many requests one after another.)
-            BackgroundBufferReader(fileSize, READ_BUFFER_SIZE) { start, array, off, len ->
+            BackgroundBufferReader(fileSize, getReadBufferSize()) { start, array, off, len ->
                 useHandle(readHandles, AccessMode.R.smbMode) { access ->
                     access.seek(start)
                     access.read(array, off, len)
@@ -106,6 +107,23 @@ internal class JCifsNgProxyFileCallback(
             closeHandles(writeHandles)
         },
     )
+
+    /**
+     * Get the reading buffer size, a multiple of the reading request size of JCIFS-ng.
+     * JCIFS-ng reads a buffer by requests of the size one after another, so the remainder costs a request for a small data.
+     * (e.g. 128 KB is read by 3 requests: 2 of about 64 KB and 1 of about 1 KB)
+     */
+    private fun getReadBufferSize(): Int {
+        val requestSize = try {
+            // SmbRandomAccessFile reads by this size. (SMB 2 or later)
+            (smbFile.treeHandle as? SmbTreeHandleInternal)?.use { it.receiveBufferSize - READ_REQUEST_OVERHEAD }
+        } catch (e: Exception) {
+            logE(e)
+            null
+        }
+        if (requestSize == null || requestSize <= 0) return READ_BUFFER_SIZE
+        return maxOf(READ_BUFFER_SIZE / requestSize, 1) * requestSize
+    }
 
     /**
      * Use a handle in the handles, or a new one if none. It is returned to the handles after use.
@@ -182,8 +200,10 @@ internal class JCifsNgProxyFileCallback(
     }
 
     companion object {
-        /** Buffer size for reading */
+        /** Buffer size for reading (Adjusted to a multiple of the reading request size) */
         private const val READ_BUFFER_SIZE = 128 * 1024
+        /** Difference between the receive buffer size and the reading request size in SmbRandomAccessFile of JCIFS-ng */
+        private const val READ_REQUEST_OVERHEAD = 70
         /** Size of a writing request. A little smaller than the request size limit (64 KB) of JCIFS-ng, not to be split. */
         private const val WRITE_PART_SIZE = 60 * 1024
         /** Count of the parallel writing requests */
