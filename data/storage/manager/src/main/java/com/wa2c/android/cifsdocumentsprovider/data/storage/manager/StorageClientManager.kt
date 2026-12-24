@@ -227,6 +227,7 @@ class StorageClientManager @Inject constructor(
             ThumbnailType.VIDEO, -> {
                 fileDescriptorManager.getMediaThumbnailDescriptor(
                     sizeHint = sizeHint,
+                    extractFrame = request.thumbnailType == ThumbnailType.VIDEO,
                     getCacheKey = getCacheKey,
                     getFileDescriptor = { getFileDescriptor(request, AccessMode.R) {} },
                     onFileRelease = onFileRelease

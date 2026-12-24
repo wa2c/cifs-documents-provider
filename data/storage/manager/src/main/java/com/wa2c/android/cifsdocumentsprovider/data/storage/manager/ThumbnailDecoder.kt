@@ -23,6 +23,12 @@ internal object ThumbnailDecoder {
     /** JPEG quality */
     private const val JPEG_QUALITY = 90
 
+    /** Maximum size of the video frame without the size hint */
+    private const val DEFAULT_FRAME_SIZE = 1024
+
+    /** Tolerance of the floating point error when rounding up */
+    private const val ROUNDING_TOLERANCE = 1e-6
+
     /** Allowed difference of the aspect ratio between the EXIF thumbnail and the image */
     private const val EXIF_THUMBNAIL_ASPECT_TOLERANCE = 0.05
 
@@ -99,6 +105,23 @@ internal object ThumbnailDecoder {
         val output = ByteArrayOutputStream()
         if (!bitmap.compress(format, JPEG_QUALITY, output)) throw IOException("Failed to encode thumbnail")
         return output.toByteArray()
+    }
+
+    /**
+     * Get the size of the video frame, at least as large as the hint, keeping the aspect ratio.
+     * The frame is not enlarged. Without the hint (0), the frame fits in the default size.
+     * @return Frame size (width to height), or null if the video size is unknown.
+     */
+    fun calculateFrameSize(width: Int, height: Int, hintWidth: Int, hintHeight: Int): Pair<Int, Int>? {
+        if (width <= 0 || height <= 0) return null
+        val scale = if (hintWidth > 0 && hintHeight > 0) {
+            maxOf(hintWidth.toDouble() / width, hintHeight.toDouble() / height)
+        } else {
+            minOf(DEFAULT_FRAME_SIZE.toDouble() / width, DEFAULT_FRAME_SIZE.toDouble() / height)
+        }.coerceAtMost(1.0)
+        // Round up, ignoring the floating point error.
+        fun scaled(length: Int) = kotlin.math.ceil(length * scale - ROUNDING_TOLERANCE).toInt().coerceIn(1, length)
+        return scaled(width) to scaled(height)
     }
 
     /**

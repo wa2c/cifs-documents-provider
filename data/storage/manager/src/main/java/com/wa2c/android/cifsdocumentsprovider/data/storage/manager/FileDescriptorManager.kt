@@ -1,6 +1,7 @@
 package com.wa2c.android.cifsdocumentsprovider.data.storage.manager
 
 import android.content.Context
+import android.graphics.Bitmap
 import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.os.Handler
@@ -11,6 +12,7 @@ import android.os.storage.StorageManager
 import android.system.Os
 import android.system.OsConstants
 import android.util.Size
+import androidx.core.graphics.scale
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logE
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
@@ -155,10 +157,12 @@ class FileDescriptorManager @Inject internal constructor(
 
     /**
      * Get audio/video thumbnail (embedded picture) descriptor, scaled to the size hint if given.
+     * @param extractFrame True to extract a frame of the video if no picture is embedded.
      * @param getCacheKey Get the key of the thumbnail cache. Null if not cached.
      */
     fun getMediaThumbnailDescriptor(
         sizeHint: Size?,
+        extractFrame: Boolean,
         getCacheKey: suspend () -> String?,
         getFileDescriptor: suspend () -> ParcelFileDescriptor,
         onFileRelease: suspend () -> Unit,
@@ -166,8 +170,24 @@ class FileDescriptorManager @Inject internal constructor(
         return writeThumbnailAsync(onFileRelease) { output ->
             val cacheKey = getCacheKey()
             if (writeCache(cacheKey, output)) return@writeThumbnailAsync
-            val picture = getFileDescriptor().use { pfd -> getEmbeddedPicture(pfd.fileDescriptor) }
-                ?: return@writeThumbnailAsync
+            val validSizeHint = sizeHint?.takeIf { ThumbnailDecoder.isValidSizeHint(it) }
+            val (picture, frame) = getFileDescriptor().use { pfd ->
+                MediaMetadataRetriever().useRetriever { mmr ->
+                    mmr.setDataSource(pfd.fileDescriptor)
+                    val picture = mmr.embeddedPicture
+                    picture to if (picture == null && extractFrame) getVideoFrame(mmr, validSizeHint) else null
+                }
+            }
+            if (frame != null) {
+                val data = try {
+                    ThumbnailDecoder.encodeBitmap(frame)
+                } finally {
+                    frame.recycle()
+                }
+                writeAndCache(cacheKey, data, output)
+                return@writeThumbnailAsync
+            }
+            if (picture == null) return@writeThumbnailAsync
             val bitmap = if (sizeHint != null && ThumbnailDecoder.isValidSizeHint(sizeHint)) {
                 try {
                     ThumbnailDecoder.decodeImage(picture, sizeHint)
@@ -192,22 +212,43 @@ class FileDescriptorManager @Inject internal constructor(
     }
 
     /**
-     * Get the picture embedded in the media file.
+     * Use the retriever and release it.
      */
-    private fun getEmbeddedPicture(fd: FileDescriptor): ByteArray? {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            MediaMetadataRetriever().use { mmr ->
-                mmr.setDataSource(fd)
-                mmr.embeddedPicture
+    private inline fun <T> MediaMetadataRetriever.useRetriever(block: (MediaMetadataRetriever) -> T): T {
+        return try {
+            block(this)
+        } finally {
+            release()
+        }
+    }
+
+    /**
+     * Get a frame of the video, at least as large as the size hint (but not larger than the video).
+     * The representative frame (usually the first key frame) is used, so that only the head of the data is read.
+     * @return Frame bitmap, or null if not a video or failed.
+     */
+    private fun getVideoFrame(mmr: MediaMetadataRetriever, sizeHint: Size?): Bitmap? {
+        return try {
+            val width = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH)?.toIntOrNull() ?: 0
+            val height = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT)?.toIntOrNull() ?: 0
+            val rotation = mmr.extractMetadata(MediaMetadataRetriever.METADATA_KEY_VIDEO_ROTATION)?.toIntOrNull() ?: 0
+            // The frame is rotated.
+            val (w, h) = if (rotation % 180 != 0) height to width else width to height
+            val (frameWidth, frameHeight) = ThumbnailDecoder.calculateFrameSize(w, h, sizeHint?.width ?: 0, sizeHint?.height ?: 0)
+                ?: return null
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+                mmr.getScaledFrameAtTime(FRAME_TIME_REPRESENTATIVE, MediaMetadataRetriever.OPTION_CLOSEST_SYNC, frameWidth, frameHeight)
+            } else {
+                mmr.getFrameAtTime(FRAME_TIME_REPRESENTATIVE, MediaMetadataRetriever.OPTION_CLOSEST_SYNC)?.let { frame ->
+                    if (frame.width == frameWidth && frame.height == frameHeight) return@let frame
+                    frame.scale(frameWidth, frameHeight, true).also {
+                        if (it !== frame) frame.recycle()
+                    }
+                }
             }
-        } else {
-            val mmr = MediaMetadataRetriever()
-            try {
-                mmr.setDataSource(fd)
-                mmr.embeddedPicture
-            } finally {
-                mmr.release()
-            }
+        } catch (e: Exception) {
+            logW(e)
+            null
         }
     }
 
@@ -237,5 +278,7 @@ class FileDescriptorManager @Inject internal constructor(
     companion object {
         /** Thumbnail cache directory in the cache directory */
         private const val THUMBNAIL_CACHE_DIR = "thumbnail"
+        /** Frame time to get the representative frame */
+        private const val FRAME_TIME_REPRESENTATIVE = -1L
     }
 }
