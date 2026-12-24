@@ -26,6 +26,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.io.File
 import java.io.FileDescriptor
 import java.io.OutputStream
 import java.util.concurrent.ConcurrentHashMap
@@ -61,6 +62,9 @@ class FileDescriptorManager @Inject internal constructor(
         )
     }
 
+    /** Thumbnail cache */
+    private val thumbnailCache by lazy { ThumbnailCache(File(context.cacheDir, THUMBNAIL_CACHE_DIR)) }
+
     /** Thumbnail jobs (accessed from multiple threads) */
     private val thumbnailJobs: MutableSet<Job> = ConcurrentHashMap.newKeySet()
 
@@ -95,14 +99,36 @@ class FileDescriptorManager @Inject internal constructor(
     }
 
     /**
+     * Write the cached thumbnail.
+     * @return True if written.
+     */
+    private fun writeCache(cacheKey: String?, output: OutputStream): Boolean {
+        val data = cacheKey?.let { thumbnailCache.get(it) } ?: return false
+        output.write(data)
+        return true
+    }
+
+    /**
+     * Store the thumbnail to the cache and write it.
+     */
+    private fun writeAndCache(cacheKey: String?, data: ByteArray, output: OutputStream) {
+        cacheKey?.let { thumbnailCache.put(it, data) }
+        output.write(data)
+    }
+
+    /**
      * Get image thumbnail descriptor, scaled to the size hint.
+     * @param getCacheKey Get the key of the thumbnail cache. Null if not cached.
      */
     fun getImageThumbnailDescriptor(
         sizeHint: Size,
+        getCacheKey: suspend () -> String?,
         getFileDescriptor: suspend () -> ParcelFileDescriptor,
         onFileRelease: suspend () -> Unit,
     ): ParcelFileDescriptor {
         return writeThumbnailAsync(onFileRelease) { output ->
+            val cacheKey = getCacheKey()
+            if (writeCache(cacheKey, output)) return@writeThumbnailAsync
             getFileDescriptor().use { pfd ->
                 val bitmap = try {
                     ThumbnailDecoder.decodeImage(pfd.fileDescriptor, sizeHint)
@@ -111,11 +137,12 @@ class FileDescriptorManager @Inject internal constructor(
                     null
                 }
                 if (bitmap != null) {
-                    try {
-                        ThumbnailDecoder.writeBitmap(bitmap, output)
+                    val data = try {
+                        ThumbnailDecoder.encodeBitmap(bitmap)
                     } finally {
                         bitmap.recycle()
                     }
+                    writeAndCache(cacheKey, data, output)
                 } else {
                     // Small enough or not decodable: pass the original file, as when no size hint.
                     copyFile(pfd.fileDescriptor, output)
@@ -126,13 +153,17 @@ class FileDescriptorManager @Inject internal constructor(
 
     /**
      * Get audio/video thumbnail (embedded picture) descriptor, scaled to the size hint if given.
+     * @param getCacheKey Get the key of the thumbnail cache. Null if not cached.
      */
     fun getMediaThumbnailDescriptor(
         sizeHint: Size?,
+        getCacheKey: suspend () -> String?,
         getFileDescriptor: suspend () -> ParcelFileDescriptor,
         onFileRelease: suspend () -> Unit,
     ): ParcelFileDescriptor {
         return writeThumbnailAsync(onFileRelease) { output ->
+            val cacheKey = getCacheKey()
+            if (writeCache(cacheKey, output)) return@writeThumbnailAsync
             val picture = getFileDescriptor().use { pfd -> getEmbeddedPicture(pfd.fileDescriptor) }
                 ?: return@writeThumbnailAsync
             val bitmap = if (sizeHint != null && ThumbnailDecoder.isValidSizeHint(sizeHint)) {
@@ -145,15 +176,16 @@ class FileDescriptorManager @Inject internal constructor(
             } else {
                 null
             }
-            if (bitmap != null) {
+            val data = if (bitmap != null) {
                 try {
-                    ThumbnailDecoder.writeBitmap(bitmap, output)
+                    ThumbnailDecoder.encodeBitmap(bitmap)
                 } finally {
                     bitmap.recycle()
                 }
             } else {
-                output.write(picture)
+                picture
             }
+            writeAndCache(cacheKey, data, output)
         }
     }
 
@@ -198,5 +230,10 @@ class FileDescriptorManager @Inject internal constructor(
     fun close() {
         cancelThumbnailLoading()
         if (fileHandler.isInitialized()) fileHandler.value.looper.quit()
+    }
+
+    companion object {
+        /** Thumbnail cache directory in the cache directory */
+        private const val THUMBNAIL_CACHE_DIR = "thumbnail"
     }
 }

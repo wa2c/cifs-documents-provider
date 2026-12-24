@@ -4,6 +4,7 @@ import android.icu.number.IntegerWidth
 import android.os.ParcelFileDescriptor
 import android.util.Size
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
+import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
 import com.wa2c.android.cifsdocumentsprovider.common.values.StorageType
 import com.wa2c.android.cifsdocumentsprovider.common.values.ThumbnailType
@@ -189,12 +190,23 @@ class StorageClientManager @Inject constructor(
         } else {
             Size(width, height)
         }
+        // The file size and the last modified time identify the file, so that a changed file has a new thumbnail.
+        val getCacheKey: suspend () -> String? = {
+            try {
+                val file = getFile(request)
+                ThumbnailCache.getKey(request.uri, file.size, file.lastModified, sizeHint?.width ?: 0, sizeHint?.height ?: 0)
+            } catch (e: Exception) {
+                logW(e)
+                null
+            }
+        }
         return when (request.thumbnailType) {
 
             ThumbnailType.IMAGE -> {
                 if (sizeHint != null && ThumbnailDecoder.isValidSizeHint(sizeHint)) {
                     fileDescriptorManager.getImageThumbnailDescriptor(
                         sizeHint = sizeHint,
+                        getCacheKey = getCacheKey,
                         getFileDescriptor = { getFileDescriptor(request, AccessMode.R) {} },
                         onFileRelease = onFileRelease
                     )
@@ -211,6 +223,7 @@ class StorageClientManager @Inject constructor(
             ThumbnailType.VIDEO, -> {
                 fileDescriptorManager.getMediaThumbnailDescriptor(
                     sizeHint = sizeHint,
+                    getCacheKey = getCacheKey,
                     getFileDescriptor = { getFileDescriptor(request, AccessMode.R) {} },
                     onFileRelease = onFileRelease
                 )

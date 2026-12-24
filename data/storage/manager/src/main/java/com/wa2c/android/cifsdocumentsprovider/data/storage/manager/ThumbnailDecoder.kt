@@ -8,9 +8,9 @@ import android.system.OsConstants
 import android.util.Size
 import androidx.exifinterface.media.ExifInterface
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
+import java.io.ByteArrayOutputStream
 import java.io.FileDescriptor
 import java.io.IOException
-import java.io.OutputStream
 
 /**
  * Thumbnail decoder.
@@ -84,11 +84,13 @@ internal object ThumbnailDecoder {
     }
 
     /**
-     * Write the bitmap (JPEG, or PNG if it has transparency).
+     * Encode the bitmap (JPEG, or PNG if it has transparency).
      */
-    fun writeBitmap(bitmap: Bitmap, output: OutputStream) {
+    fun encodeBitmap(bitmap: Bitmap): ByteArray {
         val format = if (bitmap.hasAlpha()) Bitmap.CompressFormat.PNG else Bitmap.CompressFormat.JPEG
+        val output = ByteArrayOutputStream()
         if (!bitmap.compress(format, JPEG_QUALITY, output)) throw IOException("Failed to encode thumbnail")
+        return output.toByteArray()
     }
 
     /**
