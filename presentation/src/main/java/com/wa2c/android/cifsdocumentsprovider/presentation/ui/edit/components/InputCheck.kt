@@ -7,10 +7,12 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusManager
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.key.KeyEventType
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -35,6 +37,7 @@ fun InputCheck(
         Modifier
             .toggleable(
                 value = value,
+                enabled = enabled,
                 role = Role.Checkbox,
                 onValueChange = {
                     onChange(!value)
@@ -46,7 +49,7 @@ fun InputCheck(
             .onPreviewKeyEvent {
                 when (it.nativeKeyEvent.keyCode) {
                     KeyEvent.KEYCODE_SPACE -> {
-                        if (it.type == KeyEventType.KeyUp) {
+                        if (enabled && it.type == KeyEventType.KeyUp) {
                             onChange(!value)
                         }
                         true
@@ -65,12 +68,16 @@ fun InputCheck(
         )
         Text(
             text = title,
-            Modifier
+            // Same as the disabled color of Material components
+            color = if (enabled) Color.Unspecified else MaterialTheme.colorScheme.onSurface.copy(alpha = DISABLED_ALPHA),
+            modifier = Modifier
                 .weight(1f)
                 .padding(start = Theme.Sizes.S)
         )
     }
 }
+
+private const val DISABLED_ALPHA = 0.38f
 
 @Preview(
     name = "Preview",

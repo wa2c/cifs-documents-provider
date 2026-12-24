@@ -44,9 +44,6 @@ class SettingsViewModel @Inject constructor(
     /** Use foreground to make the app resilient to closing by Android OS */
     val useForeground = appRepository.useForeground
 
-    /** Use the thumbnails embedded in the images (EXIF) */
-    val useExifThumbnail = appRepository.useExifThumbnail
-
     private val _knownHostsFlow = MutableStateFlow(emptyList<KnownHost>())
     val knownHostsFlow = _knownHostsFlow.asStateFlow()
 

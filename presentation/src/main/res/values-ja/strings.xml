@@ -80,6 +80,7 @@
     <string name="edit_option_thumbnail_audio">音声</string>
     <string name="edit_option_thumbnail_video">動画</string>
     <string name="edit_option_thumbnail_disabled">無効</string>
+    <string name="edit_option_thumbnail_exif_label">画像は埋め込みサムネイルを使う</string>
     <string name="edit_info_section_title">情報</string>
     <string name="edit_storage_uri_title">ストレージURI</string>
     <string name="edit_provider_uri_title">共有URI</string>
@@ -128,7 +129,6 @@
     <string name="settings_set_language">言語</string>
     <string name="settings_open_file_limit">開けるファイル上限</string>
     <string name="settings_set_use_foreground">ファイル利用時に通知を表示</string>
-    <string name="settings_set_use_exif_thumbnail">埋め込みサムネイルを使う</string>
     <string name="settings_set_use_as_local">ローカルストレージとして使う\n(デバイスの再起動が必要)</string>
     <string name="settings_section_transfer">エクスポート / インポート</string>
     <string name="settings_transfer_export">接続設定のエクスポート</string>

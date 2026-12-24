@@ -80,6 +80,7 @@
     <string name="edit_option_thumbnail_audio">صوتي</string>
     <string name="edit_option_thumbnail_video">فيديو</string>
     <string name="edit_option_thumbnail_disabled">عاجز</string>
+    <string name="edit_option_thumbnail_exif_label">استخدام الصور المصغرة المضمنة للصور</string>
     <string name="edit_info_section_title">معلومات</string>
     <string name="edit_storage_uri_title">عنوان التخزين</string>
     <string name="edit_provider_uri_title">عنوان التشارك</string>
@@ -128,7 +129,6 @@
     <string name="settings_set_language">اللغة</string>
     <string name="settings_open_file_limit">تحديد الملفات المفتوحة</string>
     <string name="settings_set_use_foreground">أظهر الإشعارات عند فتح الملفات</string>
-    <string name="settings_set_use_exif_thumbnail">استخدام الصور المصغرة المضمنة</string>
     <string name="settings_set_use_as_local">محاكاة الذاكرة المحلية\n(مطلوب إعادة تشغيل الجهاز)</string>
     <string name="settings_section_transfer">استيراد / تصدير</string>
     <string name="settings_transfer_export">تصدير إعدادات الاتصال</string>

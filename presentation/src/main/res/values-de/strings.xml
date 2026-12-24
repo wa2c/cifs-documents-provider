@@ -80,6 +80,7 @@
     <string name="edit_option_thumbnail_audio">Audio</string>
     <string name="edit_option_thumbnail_video">Video</string>
     <string name="edit_option_thumbnail_disabled">Deaktiviert</string>
+    <string name="edit_option_thumbnail_exif_label">Eingebettete Vorschaubilder für Bilder verwenden</string>
     <string name="edit_info_section_title">Information</string>
     <string name="edit_storage_uri_title">Speicher-URI</string>
     <string name="edit_provider_uri_title">Gemeinsame URI</string>
@@ -128,7 +129,6 @@
     <string name="settings_set_language">Sprache</string>
     <string name="settings_open_file_limit">Limit für geöffnete Dateien</string>
     <string name="settings_set_use_foreground">Benachrichtigung beim Öffnen von Dateien anzeigen</string>
-    <string name="settings_set_use_exif_thumbnail">Eingebettete Vorschaubilder verwenden</string>
     <string name="settings_set_use_as_local">Als lokalen Speicher verwenden\n(Neustart des Geräts erforderlich)</string>
     <string name="settings_section_transfer">Importieren / Exportieren</string>
     <string name="settings_transfer_export">Verbindungseinstellungen exportieren</string>

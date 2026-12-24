@@ -80,6 +80,7 @@
     <string name="edit_option_thumbnail_audio">Аудио</string>
     <string name="edit_option_thumbnail_video">Видео</string>
     <string name="edit_option_thumbnail_disabled">Отключено</string>
+    <string name="edit_option_thumbnail_exif_label">Использовать встроенные эскизы для изображений</string>
     <string name="edit_info_section_title">Информация</string>
     <string name="edit_storage_uri_title">URI хранилища</string>
     <string name="edit_provider_uri_title">Общий URI</string>
@@ -128,7 +129,6 @@
     <string name="settings_set_language">Язык</string>
     <string name="settings_open_file_limit">Ограничение открытых файлов</string>
     <string name="settings_set_use_foreground">Показывать уведомление при открытии файлов</string>
-    <string name="settings_set_use_exif_thumbnail">Использовать встроенные эскизы</string>
     <string name="settings_set_use_as_local">Использовать как локальное хранилище\n(Требуется перезагрузить устройство)</string>
     <string name="settings_section_transfer">Импорт / Экспорт</string>
     <string name="settings_transfer_export">Экспортировать настройки соединений</string>

@@ -82,7 +82,6 @@ fun SettingsScreen(
         openFileLimit = viewModel.openFileLimit.collectForSettings(scope),
         useForeground = viewModel.useForeground.collectForSettings(scope),
         useAsLocal = viewModel.useAsLocal.collectForSettings(scope),
-        useExifThumbnail = viewModel.useExifThumbnail.collectForSettings(scope),
         knownHosts = viewModel.knownHostsFlow.collectAsStateWithLifecycle(emptyList()),
         onCopyToClipboard = { text ->
             scope.launch {
@@ -126,7 +125,6 @@ private fun SettingsScreenContainer(
     openFileLimit: MutableState<Int>,
     useForeground:  MutableState<Boolean>,
     useAsLocal:  MutableState<Boolean>,
-    useExifThumbnail: MutableState<Boolean>,
     knownHosts: State<List<KnownHost>>,
     onCopyToClipboard: (String) -> Unit,
     onDeleteKnownHost: (KnownHost) -> Unit,
@@ -190,7 +188,6 @@ private fun SettingsScreenContainer(
                     openFileLimit = openFileLimit,
                     useForeground = useForeground,
                     useAsLocal = useAsLocal,
-                    useExifThumbnail = useExifThumbnail,
                     onShowKnownHosts = { showKnownHosts = true },
                     onShowLibraries = { showLibraries = true },
                     onStartIntent = onStartIntent,
@@ -229,7 +226,6 @@ private fun SettingsScreenContainerPreview() {
             openFileLimit = remember { mutableIntStateOf(OPEN_FILE_LIMIT_DEFAULT) },
             useForeground = remember { mutableStateOf(false) },
             useAsLocal = remember { mutableStateOf(false) },
-            useExifThumbnail = remember { mutableStateOf(true) },
             knownHosts = remember { mutableStateOf(emptyList()) },
             onCopyToClipboard = {},
             onDeleteKnownHost = {},

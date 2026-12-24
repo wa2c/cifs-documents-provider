@@ -152,6 +152,7 @@ internal object DomainMapper {
                     optionReadOnly = readOnly,
                     optionThumbnailTypes = thumbnailTypes.mapNotNull { ThumbnailType.findByType(it) },
                     optionAddExtension = extension,
+                    optionExifThumbnail = exifThumbnail,
                 )
             }
             is StorageConnection.Ftp -> {
@@ -172,6 +173,7 @@ internal object DomainMapper {
                     optionReadOnly = readOnly,
                     optionThumbnailTypes = thumbnailTypes.mapNotNull { ThumbnailType.findByType(it) },
                     optionAddExtension = extension,
+                    optionExifThumbnail = exifThumbnail,
                 )
             }
             is StorageConnection.Sftp -> {
@@ -194,6 +196,7 @@ internal object DomainMapper {
                     optionReadOnly = readOnly,
                     optionThumbnailTypes = thumbnailTypes.mapNotNull { ThumbnailType.findByType(it) },
                     optionAddExtension = extension,
+                    optionExifThumbnail = exifThumbnail,
                 )
             }
         }
@@ -252,6 +255,7 @@ internal object DomainMapper {
                     readOnly = optionReadOnly,
                     thumbnailTypes = optionThumbnailTypes.map { it.type },
                     extension = optionAddExtension,
+                    exifThumbnail = optionExifThumbnail,
                     domain = domain,
                     enableDfs = enableDfs,
                     enableEncryption = enableEncryption,
@@ -273,6 +277,7 @@ internal object DomainMapper {
                     readOnly = optionReadOnly,
                     thumbnailTypes = optionThumbnailTypes.map { it.type },
                     extension = optionAddExtension,
+                    exifThumbnail = optionExifThumbnail,
                     encoding = encoding,
                     isActiveMode = isFtpActiveMode,
                     isImplicitMode = isFtpsImplicit,
@@ -293,6 +298,7 @@ internal object DomainMapper {
                     readOnly = optionReadOnly,
                     thumbnailTypes = optionThumbnailTypes.map { it.type },
                     extension = optionAddExtension,
+                    exifThumbnail = optionExifThumbnail,
                     keyFileUri = keyFileUri,
                     keyData = keyData,
                     keyPassphrase = keyPassphrase,

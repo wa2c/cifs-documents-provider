@@ -24,6 +24,8 @@ sealed class StorageConnection {
     abstract val readOnly: Boolean
     abstract val extension: Boolean
     abstract val thumbnailTypes: List<String>
+    /** True to use the thumbnails embedded in the images (EXIF) */
+    abstract val exifThumbnail: Boolean
 
     open val uri: String
         get() = getUriText(storage, host, port, folder, true) ?: ""
@@ -66,6 +68,7 @@ sealed class StorageConnection {
         override val readOnly: Boolean = false,
         override val extension: Boolean = false,
         override val thumbnailTypes: List<String> = emptyList(),
+        override val exifThumbnail: Boolean = false,
         val domain: String?,
         val enableDfs: Boolean,
         val enableEncryption: Boolean = false,
@@ -89,6 +92,7 @@ sealed class StorageConnection {
         override val readOnly: Boolean = false,
         override val extension: Boolean = false,
         override val thumbnailTypes: List<String> = emptyList(),
+        override val exifThumbnail: Boolean = false,
         val encoding: String,
         val isActiveMode: Boolean,
         val isImplicitMode: Boolean = false,
@@ -115,6 +119,7 @@ sealed class StorageConnection {
         override val readOnly: Boolean = false,
         override val extension: Boolean = false,
         override val thumbnailTypes: List<String> = emptyList(),
+        override val exifThumbnail: Boolean = false,
         val keyFileUri: String? = null,
         val keyData: String? = null,
         val keyPassphrase: String? = null,

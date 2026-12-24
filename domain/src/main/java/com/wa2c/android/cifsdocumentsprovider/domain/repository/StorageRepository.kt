@@ -355,10 +355,9 @@ class StorageRepository @Inject internal constructor(
             val request = getStorageRequest(documentId) ?: return@withContext null
             if (request.thumbnailType == null) return@withContext null
 
-            val useExifThumbnail = appPreferences.useExifThumbnailFlow.first()
             val entry = addBlockingQueue(request)
             try {
-                storageClientManager.getThumbnailDescriptor(request, width, height, useExifThumbnail) {
+                storageClientManager.getThumbnailDescriptor(request, width, height) {
                     logD("release ThumbnailDescriptor : request=$request")
                     onFileRelease()
                     removeBlockingQueue(entry)

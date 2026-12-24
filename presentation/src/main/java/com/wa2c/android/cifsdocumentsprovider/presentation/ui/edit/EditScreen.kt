@@ -781,6 +781,15 @@ private fun EditScreenContainer(
                         connectionState.value = connectionState.value.copy(optionThumbnailTypes = it.toList())
                     }
 
+                    InputCheck(
+                        title = stringResource(id = R.string.edit_option_thumbnail_exif_label),
+                        value = connectionState.value.optionExifThumbnail,
+                        focusManager = focusManager,
+                        enabled = connectionState.value.optionThumbnailTypes.contains(ThumbnailType.IMAGE),
+                    ) {
+                        connectionState.value = connectionState.value.copy(optionExifThumbnail = it)
+                    }
+
                     // URI
 
                     SectionTitle(

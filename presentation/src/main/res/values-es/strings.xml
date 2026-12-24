@@ -80,6 +80,7 @@
     <string name="edit_option_thumbnail_audio">Audio</string>
     <string name="edit_option_thumbnail_video">Video</string>
     <string name="edit_option_thumbnail_disabled">Desactivado</string>
+    <string name="edit_option_thumbnail_exif_label">Usar miniaturas incrustadas para imágenes</string>
     <string name="edit_info_section_title">Información</string>
     <string name="edit_storage_uri_title">URI de almacenamiento</string>
     <string name="edit_provider_uri_title">URI compartida</string>
@@ -128,7 +129,6 @@
     <string name="settings_set_language">Idioma</string>
     <string name="settings_open_file_limit">Límite de archivos abiertos</string>
     <string name="settings_set_use_foreground">Mostrar notificación al abrir archivos</string>
-    <string name="settings_set_use_exif_thumbnail">Usar miniaturas incrustadas</string>
     <string name="settings_set_use_as_local">Usar como almacenamiento local\n(Se requiere reiniciar el dispositivo)</string>
     <string name="settings_section_transfer">Importación / Exportación</string>
     <string name="settings_transfer_export">Exportar configuración de conexión</string>

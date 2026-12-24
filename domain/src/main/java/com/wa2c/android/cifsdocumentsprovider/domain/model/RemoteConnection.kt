@@ -42,6 +42,7 @@ data class RemoteConnection(
     val optionReadOnly: Boolean = false,
     val optionAddExtension: Boolean = false,
     val optionThumbnailTypes: List<ThumbnailType> = emptyList(),
+    val optionExifThumbnail: Boolean = false,
 ): Parcelable, java.io.Serializable {
 
     @IgnoredOnParcel

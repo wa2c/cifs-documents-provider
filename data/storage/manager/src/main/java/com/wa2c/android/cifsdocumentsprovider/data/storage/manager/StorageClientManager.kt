@@ -178,13 +178,11 @@ class StorageClientManager @Inject constructor(
 
     /**
      * Get thumbnail descriptor.
-     * @param useExifThumbnail True to use the thumbnail embedded in the image (EXIF) if it has the same aspect ratio.
      */
     suspend fun getThumbnailDescriptor(
         request: StorageRequest,
         width: Int?,
         height: Int?,
-        useExifThumbnail: Boolean,
         onFileRelease: suspend () -> Unit
     ): ParcelFileDescriptor? {
         val sizeHint = if (width == null || height == null) {
@@ -192,6 +190,7 @@ class StorageClientManager @Inject constructor(
         } else {
             Size(width, height)
         }
+        val useExifThumbnail = request.connection.exifThumbnail
         // The file size and the last modified time identify the file, so that a changed file has a new thumbnail.
         val getCacheKey: suspend () -> String? = {
             try {
