@@ -41,7 +41,6 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
-import java.util.concurrent.ArrayBlockingQueue
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -77,31 +76,31 @@ class StorageRepository @Inject internal constructor(
     )
 
     /** File blocking queue */
-    private val fileBlockingQueue = ArrayBlockingQueue<QueueEntry>(appPreferences.openFileLimitFlow.getFirst())
+    private val fileBlockingQueue = OpenFileQueue<QueueEntry>(appPreferences.openFileLimitFlow.getFirst())
 
     /**
-     * Add the request to the queue with the calling package of the current coroutine context.
+     * Add the requests to the queue with the calling package of the current coroutine context.
+     * The requests used together (e.g. the source and the target of copying) are added at once, so as not to wait for each other.
      */
-    private suspend fun addBlockingQueue(request: StorageRequest): QueueEntry {
+    private suspend fun addBlockingQueue(vararg requests: StorageRequest): OpenFileQueue.Entry<QueueEntry> {
         val callingPackage = currentCoroutineContext()[CallingPackageContext]?.packageName
-        val entry = QueueEntry(request, callingPackage)
-        fileBlockingQueue.put(entry)
+        val entry = fileBlockingQueue.add(requests.map { QueueEntry(it, callingPackage) })
         updateOpeningFiles()
-        logD("Queue added: size=${fileBlockingQueue.count()}, callingPackage=$callingPackage")
+        logD("Queue added: size=${fileBlockingQueue.items.size}, callingPackage=$callingPackage")
         return entry
     }
-    private suspend fun removeBlockingQueue(entry: QueueEntry) {
+    private suspend fun removeBlockingQueue(entry: OpenFileQueue.Entry<QueueEntry>) {
         fileBlockingQueue.remove(entry)
         updateOpeningFiles()
-        logD("Queue removed: size=${fileBlockingQueue.count()}")
+        logD("Queue removed: size=${fileBlockingQueue.items.size}")
     }
 
     private suspend fun updateOpeningFiles() {
-        _openFileList.emit(fileBlockingQueue.map { OpenFile(it.request.uri, it.callingPackage) })
+        _openFileList.emit(fileBlockingQueue.items.map { OpenFile(it.request.uri, it.callingPackage) })
     }
 
-    private suspend fun <T> runFileBlocking(request: StorageRequest, process: suspend () -> T): T {
-        val entry = addBlockingQueue(request)
+    private suspend fun <T> runFileBlocking(vararg requests: StorageRequest, process: suspend () -> T): T {
+        val entry = addBlockingQueue(*requests)
         return try {
             process()
         } finally {
@@ -261,19 +260,17 @@ class StorageRepository @Inject internal constructor(
             // Avoid duplicate file name
             val targetRequest = baseTargetRequest.toUniqueRequest(sourceRequest.uri.isDirectoryUri)
 
-            runFileBlocking(sourceRequest) {
-                runFileBlocking(targetRequest) {
-                    try {
-                        storageClientManager.copyFile(sourceRequest, targetRequest)
-                    } catch (e: Exception) {
-                        // Remove the incomplete file. The target did not exist before copying.
-                        withContext(NonCancellable) {
-                            try { storageClientManager.deleteFile(targetRequest) } catch (e2: Exception) { logW(e2) }
-                        }
-                        throw e
-                    }.let {
-                        DocumentId.fromConnection(targetRequest.connection, it)
+            runFileBlocking(sourceRequest, targetRequest) {
+                try {
+                    storageClientManager.copyFile(sourceRequest, targetRequest)
+                } catch (e: Exception) {
+                    // Remove the incomplete file. The target did not exist before copying.
+                    withContext(NonCancellable) {
+                        try { storageClientManager.deleteFile(targetRequest) } catch (e2: Exception) { logW(e2) }
                     }
+                    throw e
+                }.let {
+                    DocumentId.fromConnection(targetRequest.connection, it)
                 }
             }
         }
@@ -299,11 +296,9 @@ class StorageRepository @Inject internal constructor(
             // Avoid overwriting the existing file. (VFS deletes it)
             val targetRequest = baseTargetRequest.toUniqueRequest(sourceRequest.uri.isDirectoryUri)
 
-            runFileBlocking(sourceRequest) {
-                runFileBlocking(targetRequest) {
-                    storageClientManager.moveFile(sourceRequest, targetRequest).let {
-                        DocumentId.fromConnection(targetRequest.connection, it)
-                    }
+            runFileBlocking(sourceRequest, targetRequest) {
+                storageClientManager.moveFile(sourceRequest, targetRequest).let {
+                    DocumentId.fromConnection(targetRequest.connection, it)
                 }
             }
         }
