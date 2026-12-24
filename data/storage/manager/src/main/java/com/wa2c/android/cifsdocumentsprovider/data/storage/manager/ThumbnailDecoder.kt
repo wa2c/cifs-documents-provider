@@ -13,6 +13,11 @@ import java.io.FileDescriptor
 import java.io.IOException
 
 /**
+ * The data cannot be decoded as a thumbnail. (Not a temporary error such as reading the file)
+ */
+internal class UndecodableException(message: String) : IOException(message)
+
+/**
  * Thumbnail decoder.
  *
  * Following DocumentsProvider.openDocumentThumbnail, a thumbnail is at least as large as the size hint,
@@ -39,7 +44,8 @@ internal object ThumbnailDecoder {
      *   which is much faster (only the head of the file is read), but may be blurry.
      *   If false, the EXIF thumbnail is not used.
      * @return Thumbnail bitmap, or null if the original image is small enough to be used as is.
-     * @throws IOException if the image cannot be decoded.
+     * @throws UndecodableException if the image cannot be decoded.
+     * @throws IOException if failed to read the file.
      */
     fun decodeImage(fd: FileDescriptor, sizeHint: Size, useExifThumbnail: Boolean): Bitmap? {
         val exif = try {
@@ -68,7 +74,7 @@ internal object ThumbnailDecoder {
         seekToStart(fd)
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeFileDescriptor(fd, null, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("Unsupported image")
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw UndecodableException("Unsupported image")
 
         val sampleSize = calculateSampleSize(bounds.outWidth, bounds.outHeight, orientation, sizeHint)
         if (sampleSize <= 1) return null
@@ -76,25 +82,25 @@ internal object ThumbnailDecoder {
         // Decode with downsampling
         seekToStart(fd)
         val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        val bitmap = BitmapFactory.decodeFileDescriptor(fd, null, options) ?: throw IOException("Failed to decode image")
+        val bitmap = BitmapFactory.decodeFileDescriptor(fd, null, options) ?: throw UndecodableException("Failed to decode image")
         return bitmap.applyOrientation(orientation)
     }
 
     /**
      * Decode the image data (e.g. embedded picture) as a thumbnail.
      * @return Thumbnail bitmap, or null if the original image is small enough to be used as is.
-     * @throws IOException if the image cannot be decoded.
+     * @throws UndecodableException if the image cannot be decoded.
      */
     fun decodeImage(data: ByteArray, sizeHint: Size): Bitmap? {
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(data, 0, data.size, bounds)
-        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw IOException("Unsupported image")
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw UndecodableException("Unsupported image")
 
         val sampleSize = calculateSampleSize(bounds.outWidth, bounds.outHeight, ExifInterface.ORIENTATION_NORMAL, sizeHint)
         if (sampleSize <= 1) return null
 
         val options = BitmapFactory.Options().apply { inSampleSize = sampleSize }
-        return BitmapFactory.decodeByteArray(data, 0, data.size, options) ?: throw IOException("Failed to decode image")
+        return BitmapFactory.decodeByteArray(data, 0, data.size, options) ?: throw UndecodableException("Failed to decode image")
     }
 
     /**

@@ -192,12 +192,12 @@ class StorageClientManager @Inject constructor(
         }
         val useExifThumbnail = request.connection.exifThumbnail
         // The file size and the last modified time identify the file, so that a changed file has a new thumbnail.
-        val getCacheKey: suspend () -> String? = {
+        val getCacheKey: suspend () -> ThumbnailCache.Keys? = {
             try {
                 val file = getFile(request)
                 // The thumbnail differs with the EXIF setting.
                 val variant = if (request.thumbnailType == ThumbnailType.IMAGE && useExifThumbnail) VARIANT_EXIF else ""
-                ThumbnailCache.getKey(request.uri, file.size, file.lastModified, sizeHint?.width ?: 0, sizeHint?.height ?: 0, variant)
+                ThumbnailCache.getKeys(request.uri, file.size, file.lastModified, sizeHint?.width ?: 0, sizeHint?.height ?: 0, variant)
             } catch (e: Exception) {
                 logW(e)
                 null

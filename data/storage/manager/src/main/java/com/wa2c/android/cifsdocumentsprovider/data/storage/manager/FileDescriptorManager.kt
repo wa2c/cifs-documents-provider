@@ -102,10 +102,12 @@ class FileDescriptorManager @Inject internal constructor(
 
     /**
      * Write the cached thumbnail.
-     * @return True if written.
+     * @return True if written, or the last try failed. (Not to try again)
      */
-    private fun writeCache(cacheKey: String?, output: OutputStream): Boolean {
-        val data = cacheKey?.let { thumbnailCache.get(it) } ?: return false
+    private fun writeCache(cacheKeys: ThumbnailCache.Keys?, output: OutputStream): Boolean {
+        if (cacheKeys == null) return false
+        if (thumbnailCache.isFailed(cacheKeys.failure)) return true
+        val data = thumbnailCache.get(cacheKeys.thumbnail) ?: return false
         output.write(data)
         return true
     }
@@ -113,20 +115,29 @@ class FileDescriptorManager @Inject internal constructor(
     /**
      * Store the thumbnail to the cache and write it.
      */
-    private fun writeAndCache(cacheKey: String?, data: ByteArray, output: OutputStream) {
-        cacheKey?.let { thumbnailCache.put(it, data) }
+    private fun writeAndCache(cacheKeys: ThumbnailCache.Keys?, data: ByteArray, output: OutputStream) {
+        cacheKeys?.let { thumbnailCache.put(it.thumbnail, data) }
         output.write(data)
+    }
+
+    /**
+     * Store the failure to make the thumbnail, not to try again for a while.
+     * Not stored if cancelled, because the failure may be caused by the cancel.
+     */
+    private fun CoroutineScope.cacheFailure(cacheKeys: ThumbnailCache.Keys?) {
+        if (cacheKeys == null || !isActive) return
+        thumbnailCache.putFailure(cacheKeys.failure)
     }
 
     /**
      * Get image thumbnail descriptor, scaled to the size hint.
      * @param useExifThumbnail True to use the thumbnail embedded in the image (EXIF) if it has the same aspect ratio.
-     * @param getCacheKey Get the key of the thumbnail cache. Null if not cached.
+     * @param getCacheKey Get the keys of the thumbnail cache. Null if not cached.
      */
-    fun getImageThumbnailDescriptor(
+    internal fun getImageThumbnailDescriptor(
         sizeHint: Size,
         useExifThumbnail: Boolean,
-        getCacheKey: suspend () -> String?,
+        getCacheKey: suspend () -> ThumbnailCache.Keys?,
         getFileDescriptor: suspend () -> ParcelFileDescriptor,
         onFileRelease: suspend () -> Unit,
     ): ParcelFileDescriptor {
@@ -136,8 +147,12 @@ class FileDescriptorManager @Inject internal constructor(
             getFileDescriptor().use { pfd ->
                 val bitmap = try {
                     ThumbnailDecoder.decodeImage(pfd.fileDescriptor, sizeHint, useExifThumbnail)
-                } catch (e: Exception) {
+                } catch (e: UndecodableException) {
                     logW(e) // e.g. Format not supported by BitmapFactory
+                    cacheFailure(cacheKey)
+                    return@writeThumbnailAsync
+                } catch (e: Exception) {
+                    logW(e)
                     null
                 }
                 if (bitmap != null) {
@@ -158,12 +173,12 @@ class FileDescriptorManager @Inject internal constructor(
     /**
      * Get audio/video thumbnail (embedded picture) descriptor, scaled to the size hint if given.
      * @param extractFrame True to extract a frame of the video if no picture is embedded.
-     * @param getCacheKey Get the key of the thumbnail cache. Null if not cached.
+     * @param getCacheKey Get the keys of the thumbnail cache. Null if not cached.
      */
-    fun getMediaThumbnailDescriptor(
+    internal fun getMediaThumbnailDescriptor(
         sizeHint: Size?,
         extractFrame: Boolean,
-        getCacheKey: suspend () -> String?,
+        getCacheKey: suspend () -> ThumbnailCache.Keys?,
         getFileDescriptor: suspend () -> ParcelFileDescriptor,
         onFileRelease: suspend () -> Unit,
     ): ParcelFileDescriptor {
@@ -173,10 +188,19 @@ class FileDescriptorManager @Inject internal constructor(
             val validSizeHint = sizeHint?.takeIf { ThumbnailDecoder.isValidSizeHint(it) }
             val (picture, frame) = getFileDescriptor().use { pfd ->
                 MediaMetadataRetriever().useRetriever { mmr ->
-                    mmr.setDataSource(pfd.fileDescriptor)
+                    try {
+                        mmr.setDataSource(pfd.fileDescriptor)
+                    } catch (e: RuntimeException) {
+                        logW(e) // e.g. Format not supported
+                        return@useRetriever null to null
+                    }
                     val picture = mmr.embeddedPicture
                     picture to if (picture == null && extractFrame) getVideoFrame(mmr, validSizeHint) else null
                 }
+            }
+            if (picture == null && frame == null) {
+                cacheFailure(cacheKey)
+                return@writeThumbnailAsync
             }
             if (frame != null) {
                 val data = try {

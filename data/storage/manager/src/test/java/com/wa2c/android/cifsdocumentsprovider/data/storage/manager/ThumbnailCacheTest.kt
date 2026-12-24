@@ -3,6 +3,7 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.manager
 import org.junit.After
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
@@ -107,6 +108,61 @@ class ThumbnailCacheTest {
         assertNull(cache.get(key("a")))
         cache.put(key("a"), byteArrayOf(2))
         assertArrayEquals(byteArrayOf(2), cache.get(key("a")))
+    }
+
+    @Test
+    fun getKeys() {
+        val keys = checkNotNull(ThumbnailCache.getKeys("smb://host/share/a.jpg", 100, 1000, 256, 256, "exif"))
+        assertEquals(ThumbnailCache.getKey("smb://host/share/a.jpg", 100, 1000, 256, 256, "exif"), keys.thumbnail)
+        assertNotEquals(keys.thumbnail, keys.failure)
+        // The failure is common to all the sizes and the variants.
+        assertEquals(keys.failure, ThumbnailCache.getKeys("smb://host/share/a.jpg", 100, 1000, 512, 512)?.failure)
+        // A changed file has another failure key.
+        assertNotEquals(keys.failure, ThumbnailCache.getKeys("smb://host/share/a.jpg", 101, 1000, 256, 256)?.failure)
+        assertNotEquals(keys.failure, ThumbnailCache.getKeys("smb://host/share/a.jpg", 100, 1001, 256, 256)?.failure)
+        assertNull(ThumbnailCache.getKeys("smb://host/share/a.jpg", 100, 0, 256, 256))
+    }
+
+    @Test
+    fun failure() {
+        val cache = ThumbnailCache(directory)
+        assertFalse(cache.isFailed(key("a")))
+        cache.putFailure(key("a"))
+        assertTrue(cache.isFailed(key("a")))
+        // Not a thumbnail
+        assertNull(cache.get(key("a")))
+        // A thumbnail is not a failure.
+        cache.put(key("b"), byteArrayOf(1))
+        assertFalse(cache.isFailed(key("b")))
+    }
+
+    @Test
+    fun failure_expired() {
+        val cache = ThumbnailCache(directory, failureExpiry = 60_000)
+        cache.putFailure(key("a"))
+        val file = File(directory, key("a"))
+        file.setLastModified(System.currentTimeMillis() - 59_000)
+        assertTrue(cache.isFailed(key("a")))
+        file.setLastModified(System.currentTimeMillis() - 61_000)
+        assertFalse(cache.isFailed(key("a")))
+        assertFalse(file.exists()) // Removed
+    }
+
+    @Test
+    fun failure_removesOldest() {
+        val cache = ThumbnailCache(directory, maxFailureCount = 5)
+        cache.put(key("thumbnail"), byteArrayOf(1))
+        val now = System.currentTimeMillis()
+        (0 until 5).forEach { i ->
+            cache.putFailure(key("f$i"))
+            File(directory, key("f$i")).setLastModified(now - (10 - i) * 1000L)
+        }
+        assertTrue((0 until 5).all { cache.isFailed(key("f$it")) })
+        // Over the limit: removed to 80% (4), from the oldest.
+        cache.putFailure(key("f5"))
+        assertEquals(listOf(false, false, true, true, true, true), (0..5).map { cache.isFailed(key("f$it")) })
+        // Thumbnails are not removed.
+        assertArrayEquals(byteArrayOf(1), cache.get(key("thumbnail")))
     }
 
     @Test
