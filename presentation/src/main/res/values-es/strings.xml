@@ -129,6 +129,7 @@
     <string name="settings_open_file_limit">Límite de archivos abiertos\n(Se requiere reiniciar la aplicación)</string>
     <string name="settings_set_use_foreground">Mostrar notificación al abrir archivos</string>
     <string name="settings_set_use_as_local">Usar como almacenamiento local\n(Se requiere reiniciar el dispositivo)</string>
+    <string name="settings_set_use_exif_thumbnail">Usar miniaturas incrustadas</string>
     <string name="settings_section_transfer">Importación / Exportación</string>
     <string name="settings_transfer_export">Exportar configuración de conexión</string>
     <string name="settings_transfer_export_dialog_password">Contraseña (1-32 caracteres)</string>

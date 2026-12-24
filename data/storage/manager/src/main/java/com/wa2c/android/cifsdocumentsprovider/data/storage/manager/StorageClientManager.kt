@@ -178,11 +178,13 @@ class StorageClientManager @Inject constructor(
 
     /**
      * Get thumbnail descriptor.
+     * @param useExifThumbnail True to use the thumbnail embedded in the image (EXIF) if it has the same aspect ratio.
      */
     suspend fun getThumbnailDescriptor(
         request: StorageRequest,
         width: Int?,
         height: Int?,
+        useExifThumbnail: Boolean,
         onFileRelease: suspend () -> Unit
     ): ParcelFileDescriptor? {
         val sizeHint = if (width == null || height == null) {
@@ -194,7 +196,9 @@ class StorageClientManager @Inject constructor(
         val getCacheKey: suspend () -> String? = {
             try {
                 val file = getFile(request)
-                ThumbnailCache.getKey(request.uri, file.size, file.lastModified, sizeHint?.width ?: 0, sizeHint?.height ?: 0)
+                // The thumbnail differs with the EXIF setting.
+                val variant = if (request.thumbnailType == ThumbnailType.IMAGE && useExifThumbnail) VARIANT_EXIF else ""
+                ThumbnailCache.getKey(request.uri, file.size, file.lastModified, sizeHint?.width ?: 0, sizeHint?.height ?: 0, variant)
             } catch (e: Exception) {
                 logW(e)
                 null
@@ -206,6 +210,7 @@ class StorageClientManager @Inject constructor(
                 if (sizeHint != null && ThumbnailDecoder.isValidSizeHint(sizeHint)) {
                     fileDescriptorManager.getImageThumbnailDescriptor(
                         sizeHint = sizeHint,
+                        useExifThumbnail = useExifThumbnail,
                         getCacheKey = getCacheKey,
                         getFileDescriptor = { getFileDescriptor(request, AccessMode.R) {} },
                         onFileRelease = onFileRelease
@@ -234,5 +239,10 @@ class StorageClientManager @Inject constructor(
 
     fun cancelThumbnailLoading() {
         fileDescriptorManager.cancelThumbnailLoading()
+    }
+
+    companion object {
+        /** Cache variant of the thumbnail using EXIF */
+        private const val VARIANT_EXIF = "exif"
     }
 }

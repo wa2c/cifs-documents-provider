@@ -23,13 +23,19 @@ internal object ThumbnailDecoder {
     /** JPEG quality */
     private const val JPEG_QUALITY = 90
 
+    /** Allowed difference of the aspect ratio between the EXIF thumbnail and the image */
+    private const val EXIF_THUMBNAIL_ASPECT_TOLERANCE = 0.05
+
     /**
      * Decode the image file as a thumbnail.
      * @param fd Seekable file descriptor of the image.
+     * @param useExifThumbnail True to use the thumbnail embedded in the image (EXIF) even if it is smaller than the size hint,
+     *   which is much faster (only the head of the file is read), but may be blurry.
+     *   If false, the EXIF thumbnail is not used.
      * @return Thumbnail bitmap, or null if the original image is small enough to be used as is.
      * @throws IOException if the image cannot be decoded.
      */
-    fun decodeImage(fd: FileDescriptor, sizeHint: Size): Bitmap? {
+    fun decodeImage(fd: FileDescriptor, sizeHint: Size, useExifThumbnail: Boolean): Bitmap? {
         val exif = try {
             seekToStart(fd)
             ExifInterface(fd)
@@ -40,14 +46,16 @@ internal object ThumbnailDecoder {
         val orientation = exif?.getAttributeInt(ExifInterface.TAG_ORIENTATION, ExifInterface.ORIENTATION_NORMAL)
             ?: ExifInterface.ORIENTATION_NORMAL
 
-        // Use the EXIF thumbnail if it is large enough, without reading the whole image.
-        try {
-            exif?.thumbnailBitmap?.let { thumbnail ->
-                if (thumbnail.isLargeEnough(orientation, sizeHint)) return thumbnail.applyOrientation(orientation)
-                thumbnail.recycle()
+        // Use the EXIF thumbnail, without reading the whole image.
+        if (useExifThumbnail && exif != null) {
+            try {
+                exif.thumbnailBitmap?.let { thumbnail ->
+                    if (thumbnail.hasSameAspectRatio(exif)) return thumbnail.applyOrientation(orientation)
+                    thumbnail.recycle()
+                }
+            } catch (e: Exception) {
+                logW(e)
             }
-        } catch (e: Exception) {
-            logW(e)
         }
 
         // Read size
@@ -127,9 +135,27 @@ internal object ThumbnailDecoder {
         return sampleSize
     }
 
-    private fun Bitmap.isLargeEnough(orientation: Int, sizeHint: Size): Boolean {
-        val (w, h) = if (isRotated(orientation)) height to width else width to height
-        return w >= sizeHint.width && h >= sizeHint.height
+    /**
+     * True if the EXIF thumbnail has the same aspect ratio as the image.
+     * Some cameras store a 4:3 thumbnail with black bars for a 16:9 image, which would look wrong.
+     * True if the image size is unknown.
+     */
+    private fun Bitmap.hasSameAspectRatio(exif: ExifInterface): Boolean {
+        val imageWidth = exif.getAttributeInt(ExifInterface.TAG_IMAGE_WIDTH, 0)
+            .takeIf { it > 0 } ?: exif.getAttributeInt(ExifInterface.TAG_PIXEL_X_DIMENSION, 0)
+        val imageHeight = exif.getAttributeInt(ExifInterface.TAG_IMAGE_LENGTH, 0)
+            .takeIf { it > 0 } ?: exif.getAttributeInt(ExifInterface.TAG_PIXEL_Y_DIMENSION, 0)
+        if (imageWidth <= 0 || imageHeight <= 0 || width <= 0 || height <= 0) return true
+        return isSameAspectRatio(width, height, imageWidth, imageHeight)
+    }
+
+    /**
+     * True if the aspect ratios are the same, allowing the rounding of small images.
+     */
+    fun isSameAspectRatio(width1: Int, height1: Int, width2: Int, height2: Int): Boolean {
+        val ratio1 = width1.toDouble() / height1
+        val ratio2 = width2.toDouble() / height2
+        return kotlin.math.abs(ratio1 - ratio2) / ratio2 <= EXIF_THUMBNAIL_ASPECT_TOLERANCE
     }
 
     /**

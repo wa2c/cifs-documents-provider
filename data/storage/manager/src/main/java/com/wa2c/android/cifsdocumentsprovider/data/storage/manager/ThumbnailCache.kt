@@ -106,11 +106,12 @@ internal class ThumbnailCache(
 
         /**
          * Get the key of the thumbnail.
+         * @param variant Variant of the thumbnail (e.g. decoding options).
          * @return Key, or null if the file cannot be identified. (The last modified time is unknown)
          */
-        fun getKey(uri: String, fileSize: Long, lastModified: Long, width: Int, height: Int): String? {
+        fun getKey(uri: String, fileSize: Long, lastModified: Long, width: Int, height: Int, variant: String = ""): String? {
             if (lastModified <= 0) return null
-            val text = listOf(uri, fileSize, lastModified, width, height).joinToString("\n")
+            val text = listOf(uri, fileSize, lastModified, width, height, variant).joinToString("\n")
             return MessageDigest.getInstance("SHA-256").digest(text.toByteArray()).joinToString("") { "%02x".format(it) }
         }
     }

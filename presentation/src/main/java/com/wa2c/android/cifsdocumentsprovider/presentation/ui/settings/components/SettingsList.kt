@@ -33,6 +33,7 @@ internal fun SettingsList(
     openFileLimit: MutableState<Int>,
     useForeground: MutableState<Boolean>,
     useAsLocal: MutableState<Boolean>,
+    useExifThumbnail: MutableState<Boolean>,
     onShowKnownHosts: () -> Unit,
     onShowLibraries: () -> Unit,
     onStartIntent: (Intent) -> Unit,
@@ -71,6 +72,12 @@ internal fun SettingsList(
             SettingsCheckItem(
                 text = stringResource(R.string.settings_set_use_foreground),
                 checked = useForeground,
+            )
+
+            // Use EXIF Thumbnail
+            SettingsCheckItem(
+                text = stringResource(id = R.string.settings_set_use_exif_thumbnail),
+                checked = useExifThumbnail,
             )
 
             // Use Local
@@ -141,6 +148,7 @@ private fun SettingsListPreview() {
             openFileLimit = remember { mutableIntStateOf(OPEN_FILE_LIMIT_DEFAULT) },
             useForeground = remember { mutableStateOf(false) },
             useAsLocal = remember { mutableStateOf(false) },
+            useExifThumbnail = remember { mutableStateOf(true) },
             onShowKnownHosts = {},
             onShowLibraries = {},
             onStartIntent = {},

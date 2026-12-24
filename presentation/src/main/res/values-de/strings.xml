@@ -129,6 +129,7 @@
     <string name="settings_open_file_limit">Limit für geöffnete Dateien\n(Neustart der App erforderlich)</string>
     <string name="settings_set_use_foreground">Benachrichtigung beim Öffnen von Dateien anzeigen</string>
     <string name="settings_set_use_as_local">Als lokalen Speicher verwenden\n(Neustart des Geräts erforderlich)</string>
+    <string name="settings_set_use_exif_thumbnail">Eingebettete Vorschaubilder verwenden</string>
     <string name="settings_section_transfer">Importieren / Exportieren</string>
     <string name="settings_transfer_export">Verbindungseinstellungen exportieren</string>
     <string name="settings_transfer_export_dialog_password">Passwort (1–32 Zeichen)</string>

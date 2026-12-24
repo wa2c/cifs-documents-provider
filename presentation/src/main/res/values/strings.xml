@@ -129,6 +129,7 @@
     <string name="settings_open_file_limit">Open file limit\n(App restart required)</string>
     <string name="settings_set_use_foreground">Show notification when opening files</string>
     <string name="settings_set_use_as_local">Use as local storage\n(Device reboot required)</string>
+    <string name="settings_set_use_exif_thumbnail">Use embedded thumbnails</string>
     <string name="settings_section_transfer">Import / Export</string>
     <string name="settings_transfer_export">Export connection settings</string>
     <string name="settings_transfer_export_dialog_password">Password (1-32 characters)</string>

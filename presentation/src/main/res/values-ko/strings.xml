@@ -129,6 +129,7 @@
     <string name="settings_open_file_limit">열 수 있는 파일 개수 제한\n(앱을 재시작해야 적용됨)</string>
     <string name="settings_set_use_foreground">파일 사용 시 알림 표시</string>
     <string name="settings_set_use_as_local">로컬 스토리지로 사용\n(기기 재시작 필요)</string>
+    <string name="settings_set_use_exif_thumbnail">내장 썸네일 사용</string>
     <string name="settings_section_transfer">내보내기 / 가져오기</string>
     <string name="settings_transfer_export">접속 설정 내보내기</string>
     <string name="settings_transfer_export_dialog_password">비밀번호 (1-32자)</string>

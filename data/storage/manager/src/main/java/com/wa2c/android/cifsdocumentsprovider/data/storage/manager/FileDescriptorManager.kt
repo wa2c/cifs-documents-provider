@@ -118,10 +118,12 @@ class FileDescriptorManager @Inject internal constructor(
 
     /**
      * Get image thumbnail descriptor, scaled to the size hint.
+     * @param useExifThumbnail True to use the thumbnail embedded in the image (EXIF) if it has the same aspect ratio.
      * @param getCacheKey Get the key of the thumbnail cache. Null if not cached.
      */
     fun getImageThumbnailDescriptor(
         sizeHint: Size,
+        useExifThumbnail: Boolean,
         getCacheKey: suspend () -> String?,
         getFileDescriptor: suspend () -> ParcelFileDescriptor,
         onFileRelease: suspend () -> Unit,
@@ -131,7 +133,7 @@ class FileDescriptorManager @Inject internal constructor(
             if (writeCache(cacheKey, output)) return@writeThumbnailAsync
             getFileDescriptor().use { pfd ->
                 val bitmap = try {
-                    ThumbnailDecoder.decodeImage(pfd.fileDescriptor, sizeHint)
+                    ThumbnailDecoder.decodeImage(pfd.fileDescriptor, sizeHint, useExifThumbnail)
                 } catch (e: Exception) {
                     logW(e) // e.g. Format not supported by BitmapFactory
                     null

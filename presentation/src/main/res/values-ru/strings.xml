@@ -129,6 +129,7 @@
     <string name="settings_open_file_limit">Ограничение открытых файлов\n(Требуется перезапустить приложение)</string>
     <string name="settings_set_use_foreground">Показывать уведомление при открытии файлов</string>
     <string name="settings_set_use_as_local">Использовать как локальное хранилище\n(Требуется перезагрузить устройство)</string>
+    <string name="settings_set_use_exif_thumbnail">Использовать встроенные эскизы</string>
     <string name="settings_section_transfer">Импорт / Экспорт</string>
     <string name="settings_transfer_export">Экспортировать настройки соединений</string>
     <string name="settings_transfer_export_dialog_password">Пароль (1-32 символов)</string>

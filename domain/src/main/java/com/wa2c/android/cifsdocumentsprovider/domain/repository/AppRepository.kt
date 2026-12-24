@@ -78,6 +78,9 @@ class AppRepository @Inject internal constructor(
     /** Use foreground to make the app resilient to closing by Android OS */
     val useForeground = SettingsModel(_data = appPreferences.useForegroundFlow, invoke = appPreferences::setUseForeground)
 
+    /** Use the thumbnails embedded in the images (EXIF) */
+    val useExifThumbnail = SettingsModel(_data = appPreferences.useExifThumbnailFlow, invoke = appPreferences::setUseExifThumbnail)
+
     /**
      * Get known hosts
      */

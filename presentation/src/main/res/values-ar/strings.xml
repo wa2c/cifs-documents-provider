@@ -129,6 +129,7 @@
     <string name="settings_open_file_limit">تحديد الملفات المفتوحة\n(يجب إعادة تشغيل التطبيق)</string>
     <string name="settings_set_use_foreground">أظهر الإشعارات عند فتح الملفات</string>
     <string name="settings_set_use_as_local">محاكاة الذاكرة المحلية\n(مطلوب إعادة تشغيل الجهاز)</string>
+    <string name="settings_set_use_exif_thumbnail">استخدام الصور المصغرة المضمنة</string>
     <string name="settings_section_transfer">استيراد / تصدير</string>
     <string name="settings_transfer_export">تصدير إعدادات الاتصال</string>
     <string name="settings_transfer_export_dialog_password">كلمة المرور (1-32 حرفًا)</string>

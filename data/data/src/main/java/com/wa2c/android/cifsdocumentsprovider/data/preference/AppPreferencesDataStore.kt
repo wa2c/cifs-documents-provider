@@ -66,6 +66,12 @@ class AppPreferencesDataStore @Inject constructor(
     /** Use foreground to make the app resilient to closing by Android OS */
     suspend fun setUseForeground(value: Boolean) = dataStore.setValue(PREFKEY_USE_FOREGROUND, value)
 
+    /** Use the thumbnails embedded in the images (EXIF) */
+    val useExifThumbnailFlow: Flow<Boolean> = dataStore.data.map { it[PREFKEY_USE_EXIF_THUMBNAIL] ?: false }
+
+    /** Use the thumbnails embedded in the images (EXIF) */
+    suspend fun setUseExifThumbnail(value: Boolean) = dataStore.setValue(PREFKEY_USE_EXIF_THUMBNAIL, value)
+
     /**
      * Migrate
      */
@@ -100,6 +106,7 @@ class AppPreferencesDataStore @Inject constructor(
         private val PREFKEY_OPEN_FILE_LIMIT = intPreferencesKey("prefkey_open_file_limit")
         private val PREFKEY_USE_AS_LOCAL = booleanPreferencesKey("prefkey_use_as_local")
         private val PREFKEY_USE_FOREGROUND = booleanPreferencesKey("prefkey_use_foreground")
+        private val PREFKEY_USE_EXIF_THUMBNAIL = booleanPreferencesKey("prefkey_use_exif_thumbnail")
     }
 
 }

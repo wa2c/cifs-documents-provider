@@ -129,6 +129,7 @@
     <string name="settings_open_file_limit">打开文件限制\n(需要重新启动应用程序)</string>
     <string name="settings_set_use_foreground">打开文件时显示通知</string>
     <string name="settings_set_use_as_local">用作本地存储\n(需要重新启动设备)</string>
+    <string name="settings_set_use_exif_thumbnail">使用内嵌缩略图</string>
     <string name="settings_section_transfer">进口/出口</string>
     <string name="settings_transfer_export">导出连接设置</string>
     <string name="settings_transfer_export_dialog_password">密码（1-32个字符）</string>

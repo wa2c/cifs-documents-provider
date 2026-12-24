@@ -38,6 +38,7 @@ class ThumbnailCacheTest {
         assertNotEquals(base, ThumbnailCache.getKey("smb://host/share/a.jpg", 100, 1001, 256, 256))
         assertNotEquals(base, ThumbnailCache.getKey("smb://host/share/b.jpg", 100, 1000, 256, 256))
         assertNotEquals(base, ThumbnailCache.getKey("smb://host/share/a.jpg", 100, 1000, 512, 512))
+        assertNotEquals(base, ThumbnailCache.getKey("smb://host/share/a.jpg", 100, 1000, 256, 256, "exif"))
         // Usable as a file name
         assertTrue(base!!.matches(Regex("[0-9a-f]{64}")))
     }

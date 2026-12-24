@@ -129,6 +129,7 @@
     <string name="settings_open_file_limit">Otvoriť limit súboru\n(Vyžaduje sa reštart aplikácie)</string>
     <string name="settings_set_use_foreground">Pri otváraní súborov zobraziť upozornenia</string>
     <string name="settings_set_use_as_local">Použite ako miestne úložisko\n(Vyžaduje sa reštart zariadenia)</string>
+    <string name="settings_set_use_exif_thumbnail">Použiť vložené miniatúry</string>
     <string name="settings_section_transfer">Import / Export</string>
     <string name="settings_transfer_export">Exportovať nastavenia pripojenia</string>
     <string name="settings_transfer_export_dialog_password">Heslo (1-32 znakov)</string>
