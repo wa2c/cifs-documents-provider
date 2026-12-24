@@ -147,6 +147,41 @@ class OpenFileQueueTest {
     }
 
     @Test
+    fun tryAdd_timeout() {
+        val queue = OpenFileQueue<String>(1)
+        queue.add(listOf("a"))
+        val start = System.currentTimeMillis()
+        assertEquals(null, queue.tryAdd(listOf("b"), 300))
+        assertTrue(System.currentTimeMillis() - start >= 300)
+        assertEquals(listOf("a"), queue.items) // Not added
+    }
+
+    @Test
+    fun tryAdd_timeoutReleasesFollowing() {
+        // A timed-out copy does not block the following ones waiting behind it.
+        val queue = OpenFileQueue<String>(2)
+        val a = queue.add(listOf("a"))
+        val timedOut = CountDownLatch(1)
+        Thread {
+            if (queue.tryAdd(listOf("source", "target"), 300) == null) timedOut.countDown()
+        }.apply { isDaemon = true }.start()
+        Thread.sleep(100)
+        val single = addAsync(queue, "b") // Room for 1, but behind the copy
+        assertTrue(timedOut.isDone())
+        assertTrue(single.isDone())
+        queue.remove(a)
+        assertEquals(listOf("b"), queue.items)
+    }
+
+    @Test
+    fun tryAdd_inTime() {
+        val queue = OpenFileQueue<String>(1)
+        val a = queue.add(listOf("a"))
+        Thread { Thread.sleep(100); queue.remove(a) }.apply { isDaemon = true }.start()
+        assertEquals(listOf("b"), queue.tryAdd(listOf("b"), 5000)?.items)
+    }
+
+    @Test
     fun clear_releasesWaiting() {
         val queue = OpenFileQueue<String>(1)
         val entry = queue.add(listOf("a"))

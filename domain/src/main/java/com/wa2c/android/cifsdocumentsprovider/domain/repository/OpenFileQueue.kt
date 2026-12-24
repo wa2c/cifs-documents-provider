@@ -1,5 +1,6 @@
 package com.wa2c.android.cifsdocumentsprovider.domain.repository
 
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock
 import kotlin.concurrent.withLock
 
@@ -52,14 +53,25 @@ internal class OpenFileQueue<T>(
      * The items over the limit are counted as the limit, so that they can be added to the empty queue.
      */
     fun add(items: List<T>): Entry<T> {
+        return checkNotNull(tryAdd(items, Long.MAX_VALUE))
+    }
+
+    /**
+     * Add the items used together. Wait until there is room for them, or the timeout.
+     * @param timeoutMillis Time to wait for the room (ms)
+     * @return The entry, or null if timed out.
+     */
+    fun tryAdd(items: List<T>, timeoutMillis: Long): Entry<T>? {
         val entry = Entry(items)
         lock.withLock {
             val ticket = Any()
             waitings.addLast(ticket)
             try {
                 // The count is checked with the current limit, which may be changed while waiting.
+                var remainNanos = TimeUnit.MILLISECONDS.toNanos(timeoutMillis)
                 while (waitings.first() !== ticket || usedCount + countOf(items) > limit) {
-                    changed.await()
+                    if (remainNanos <= 0) return null // Timeout
+                    remainNanos = changed.awaitNanos(remainNanos)
                 }
             } finally {
                 waitings.remove(ticket)

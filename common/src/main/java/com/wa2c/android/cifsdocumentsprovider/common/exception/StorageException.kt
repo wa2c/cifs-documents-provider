@@ -14,6 +14,8 @@ sealed class StorageException(message: String?, cause: Throwable?) : IOException
     sealed class File(message: String?, cause: Throwable?) : StorageException(message, cause) {
         class NotFound(cause: Throwable? = null) : File(cause?.localizedMessage ?: "File is not found.", cause)
         class DocumentId(cause: Throwable? = null) : File(cause?.localizedMessage ?: "Invalid document id.", cause)
+        /** Too many files are in use. (A file error so that the calling app receives it as FileNotFoundException) */
+        class OpenFileLimit : File("Too many files are in use.", null)
     }
 
     sealed class Operation(message: String?, cause: Throwable?) : StorageException(message, cause) {

@@ -94,10 +94,14 @@ class StorageRepository @Inject internal constructor(
     /**
      * Add the requests to the queue with the calling package of the current coroutine context.
      * The requests used together (e.g. the source and the target of copying) are added at once, so as not to wait for each other.
+     * @throws StorageException.File.OpenFileLimit if the queue is full for long. (The calling app would seem to be frozen)
      */
     private suspend fun addBlockingQueue(vararg requests: StorageRequest): OpenFileQueue.Entry<QueueEntry> {
         val callingPackage = currentCoroutineContext()[CallingPackageContext]?.packageName
-        val entry = fileBlockingQueue.add(requests.map { QueueEntry(it, callingPackage) })
+        val entry = fileBlockingQueue.tryAdd(requests.map { QueueEntry(it, callingPackage) }, QUEUE_TIMEOUT) ?: run {
+            logW("Queue timeout: limit=${fileBlockingQueue.limit}, callingPackage=$callingPackage, request=${requests.map { it.uri }}")
+            throw StorageException.File.OpenFileLimit()
+        }
         updateOpeningFiles()
         logD("Queue added: size=${fileBlockingQueue.items.size}, callingPackage=$callingPackage")
         return entry
@@ -388,6 +392,11 @@ class StorageRepository @Inject internal constructor(
             updateOpeningFiles()
             storageClientManager.closeClient()
         }
+    }
+
+    companion object {
+        /** Time to wait for the room in the file blocking queue (ms) */
+        private const val QUEUE_TIMEOUT = 30_000L
     }
 
 }
