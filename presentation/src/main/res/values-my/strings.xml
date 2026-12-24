@@ -126,7 +126,7 @@
     <string name="settings_section_set">ဆက်တက်များ</string>
     <string name="settings_set_theme">အပြင်အဆင်</string>
     <string name="settings_set_language">ဘာသာစကား</string>
-    <string name="settings_open_file_limit">ဖိုင်ကန့်သတ်ချက်ကို ဖွင့်ပါ။\n(အက်ပ်ကို ပြန်လည်စတင်ရန် လိုအပ်သည်)</string>
+    <string name="settings_open_file_limit">ဖွင့်ထားသော ဖိုင်အရေအတွက် ကန့်သတ်ချက်</string>
     <string name="settings_set_use_foreground">ဖိုင်များကိုဖွင့်သည့်အခါ အကြောင်းကြားချက်ကို ပြပါ။</string>
     <string name="settings_set_use_exif_thumbnail">ထည့်သွင်းထားသော thumbnail များကို အသုံးပြုပါ</string>
     <string name="settings_set_use_as_local">ဒေသတွင်းသိုလှောင်မှုအဖြစ် အသုံးပြုပါ။\n(စက်ပစ္စည်းကို ပြန်လည်စတင်ရန် လိုအပ်သည်)</string>

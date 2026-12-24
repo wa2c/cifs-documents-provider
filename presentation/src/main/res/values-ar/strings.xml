@@ -126,7 +126,7 @@
     <string name="settings_section_set">الإعدادات</string>
     <string name="settings_set_theme">الهيئة</string>
     <string name="settings_set_language">اللغة</string>
-    <string name="settings_open_file_limit">تحديد الملفات المفتوحة\n(يجب إعادة تشغيل التطبيق)</string>
+    <string name="settings_open_file_limit">تحديد الملفات المفتوحة</string>
     <string name="settings_set_use_foreground">أظهر الإشعارات عند فتح الملفات</string>
     <string name="settings_set_use_exif_thumbnail">استخدام الصور المصغرة المضمنة</string>
     <string name="settings_set_use_as_local">محاكاة الذاكرة المحلية\n(مطلوب إعادة تشغيل الجهاز)</string>
