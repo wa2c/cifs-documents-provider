@@ -31,7 +31,9 @@ import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
 import com.wa2c.android.cifsdocumentsprovider.domain.model.OpenFile
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
 import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -40,6 +42,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -77,6 +80,16 @@ class StorageRepository @Inject internal constructor(
 
     /** File blocking queue */
     private val fileBlockingQueue = OpenFileQueue<QueueEntry>(appPreferences.openFileLimitFlow.getFirst())
+
+    init {
+        // Apply the setting change without restarting. (This repository lives as long as the process.)
+        CoroutineScope(dispatcher + SupervisorJob()).launch {
+            appPreferences.openFileLimitFlow.collect {
+                fileBlockingQueue.limit = it
+                logD("Open file limit: $it")
+            }
+        }
+    }
 
     /**
      * Add the requests to the queue with the calling package of the current coroutine context.

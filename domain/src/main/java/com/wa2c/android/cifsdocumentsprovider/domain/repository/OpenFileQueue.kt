@@ -10,17 +10,31 @@ import kotlin.concurrent.withLock
  * The waiting additions proceed in order, so that one of many items is not passed by the others.
  */
 internal class OpenFileQueue<T>(
-    /** Maximum count of the items in use */
-    private val limit: Int,
+    initialLimit: Int,
 ) {
     /** Items used together. Compared by identity. */
     class Entry<T> internal constructor(
         val items: List<T>,
-        internal val count: Int,
-    )
+    ) {
+        /** Count in the queue. Decided when added. */
+        internal var count: Int = 0
+    }
 
     private val lock = ReentrantLock()
     private val changed = lock.newCondition()
+
+    /**
+     * Maximum count of the items in use. (At least 1)
+     * The change applies to the following additions. The items in use are not removed even if over the new limit.
+     */
+    var limit: Int = initialLimit.coerceAtLeast(1)
+        get() = lock.withLock { field }
+        set(value) {
+            lock.withLock {
+                field = value.coerceAtLeast(1)
+                changed.signalAll() // The waiting ones may proceed.
+            }
+        }
 
     /** Entries in use */
     private val entries = mutableListOf<Entry<T>>()
@@ -38,23 +52,28 @@ internal class OpenFileQueue<T>(
      * The items over the limit are counted as the limit, so that they can be added to the empty queue.
      */
     fun add(items: List<T>): Entry<T> {
-        val entry = Entry(items, items.size.coerceIn(1, limit))
+        val entry = Entry(items)
         lock.withLock {
             val ticket = Any()
             waitings.addLast(ticket)
             try {
-                while (waitings.first() !== ticket || usedCount + entry.count > limit) {
+                // The count is checked with the current limit, which may be changed while waiting.
+                while (waitings.first() !== ticket || usedCount + countOf(items) > limit) {
                     changed.await()
                 }
             } finally {
                 waitings.remove(ticket)
                 changed.signalAll() // The next one may proceed.
             }
+            entry.count = countOf(items)
             entries.add(entry)
             usedCount += entry.count
         }
         return entry
     }
+
+    /** Count of the items in the queue. Counted as the limit if over it. (Call with the lock) */
+    private fun countOf(items: List<T>): Int = items.size.coerceIn(1, limit)
 
     /**
      * Remove the entry. Nothing is done if it is already removed (e.g. by clear).

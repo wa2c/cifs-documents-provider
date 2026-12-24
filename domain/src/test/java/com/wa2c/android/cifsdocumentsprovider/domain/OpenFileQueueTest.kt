@@ -96,6 +96,57 @@ class OpenFileQueueTest {
     }
 
     @Test
+    fun limit_raiseReleasesWaiting() {
+        // Raising the limit applies to the waiting ones without restarting.
+        val queue = OpenFileQueue<String>(1)
+        queue.add(listOf("a"))
+        val added = addAsync(queue, "b")
+        assertFalse(added.isDone(200))
+
+        queue.limit = 2
+        assertTrue(added.isDone())
+        assertEquals(listOf("a", "b"), queue.items)
+    }
+
+    @Test
+    fun limit_lowerKeepsInUse() {
+        // Lowering the limit does not remove the items in use, and the following ones wait.
+        val queue = OpenFileQueue<String>(3)
+        val a = queue.add(listOf("a"))
+        val b = queue.add(listOf("b"))
+        queue.limit = 1
+        assertEquals(listOf("a", "b"), queue.items)
+
+        val added = addAsync(queue, "c")
+        queue.remove(a)
+        assertFalse(added.isDone(200)) // Still 1 in use
+        queue.remove(b)
+        assertTrue(added.isDone())
+    }
+
+    @Test
+    fun limit_lowerWhileCopyWaiting() {
+        // A waiting copy is counted with the new limit. (Not stopped by the lower limit than 2)
+        val queue = OpenFileQueue<String>(2)
+        val a = queue.add(listOf("a"))
+        val copy = addAsync(queue, "source", "target")
+        assertFalse(copy.isDone(200))
+
+        queue.limit = 1
+        queue.remove(a)
+        assertTrue(copy.isDone())
+        assertEquals(listOf("source", "target"), queue.items)
+    }
+
+    @Test
+    fun limit_atLeastOne() {
+        val queue = OpenFileQueue<String>(0)
+        assertEquals(1, queue.limit)
+        queue.limit = -1
+        assertEquals(1, queue.limit)
+    }
+
+    @Test
     fun clear_releasesWaiting() {
         val queue = OpenFileQueue<String>(1)
         val entry = queue.add(listOf("a"))
