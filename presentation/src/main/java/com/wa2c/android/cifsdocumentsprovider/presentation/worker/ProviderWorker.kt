@@ -7,6 +7,7 @@ import androidx.lifecycle.coroutineScope
 import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
+import com.wa2c.android.cifsdocumentsprovider.domain.model.TransferSpeed
 import com.wa2c.android.cifsdocumentsprovider.domain.repository.StorageRepository
 import com.wa2c.android.cifsdocumentsprovider.presentation.ext.collectIn
 import com.wa2c.android.cifsdocumentsprovider.presentation.provideStorageRepository
@@ -27,6 +28,8 @@ class ProviderWorker(
     private val lifecycleOwner = WorkerLifecycleOwner()
     private var deferredUntilCompleted = CompletableDeferred<Unit>()
     private val handler = Handler(Looper.getMainLooper())
+    /** Latest transfer speeds (key: package name. Null if unknown.) Accessed on the main thread. */
+    private var speeds: Map<String?, TransferSpeed> = emptyMap()
 
     override suspend fun doWork(): Result {
         logD("ProviderWorker begin")
@@ -37,10 +40,15 @@ class ProviderWorker(
                 val completeRunnable = Runnable {
                     // don't use list here, 5 seconds later the real list could be different
                     if (storageRepository.openFileList.value.isEmpty()) deferredUntilCompleted.complete(Unit)
-                    else  providerNotification.updateNotification(storageRepository.openFileList.value)
+                    else  providerNotification.updateNotification(storageRepository.openFileList.value, speeds)
+                }
+                storageRepository.transferSpeedFlow.collectIn(lifecycleOwner) {
+                    // Emitted only when changed, so as not to update the notification too often.
+                    speeds = it
+                    providerNotification.updateNotification(storageRepository.openFileList.value, speeds)
                 }
                 storageRepository.openFileList.collectIn(lifecycleOwner) { list ->
-                    providerNotification.updateNotification(list)
+                    providerNotification.updateNotification(list, speeds)
                     handler.removeCallbacks(completeRunnable)
                     if (list.isEmpty()) {
                         // Check again after grace period, if list is empty cancel work.
@@ -50,7 +58,7 @@ class ProviderWorker(
                 }
             }
 
-            setForeground(providerNotification.getNotificationInfo(storageRepository.openFileList.value))
+            setForeground(providerNotification.getNotificationInfo(storageRepository.openFileList.value, speeds))
             deferredUntilCompleted.await() // wait until the uri list is empty.
         } catch (e: CancellationException) {
             // ignored

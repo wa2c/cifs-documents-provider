@@ -2,6 +2,7 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.manager
 
 import android.icu.number.IntegerWidth
 import android.os.ParcelFileDescriptor
+import android.os.ProxyFileDescriptorCallback
 import android.util.Size
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
@@ -154,13 +155,25 @@ class StorageClientManager @Inject constructor(
         return getClient(request.connection.storage).removeCache(request)
     }
 
-    suspend fun getFileDescriptor(request: StorageRequest, mode: AccessMode, onFileRelease: suspend () -> Unit): ParcelFileDescriptor {
+    /**
+     * Get file descriptor.
+     * @param counter Counter of the transferred bytes. Null if not counted.
+     */
+    suspend fun getFileDescriptor(
+        request: StorageRequest,
+        mode: AccessMode,
+        counter: TransferCounter? = null,
+        onFileRelease: suspend () -> Unit,
+    ): ParcelFileDescriptor {
         writingFiles.awaitReleased(request.uri)
         val client = getClient(request.connection.storage)
+        val getCallback: suspend () -> ProxyFileDescriptorCallback = {
+            client.getProxyFileDescriptorCallback(request, mode, onFileRelease).let { counter?.wrap(it) ?: it }
+        }
         if (!mode.isWritable) {
             return fileDescriptorManager.getFileDescriptor(
                 accessMode = mode,
-                callback = client.getProxyFileDescriptorCallback(request, mode, onFileRelease)
+                callback = getCallback()
             )
         }
 
@@ -168,7 +181,7 @@ class StorageClientManager @Inject constructor(
         return try {
             fileDescriptorManager.getFileDescriptor(
                 accessMode = mode,
-                callback = writingFiles.createCallback(entry, client.getProxyFileDescriptorCallback(request, mode, onFileRelease))
+                callback = writingFiles.createCallback(entry, getCallback())
             )
         } catch (e: Throwable) {
             writingFiles.remove(entry)
@@ -178,11 +191,13 @@ class StorageClientManager @Inject constructor(
 
     /**
      * Get thumbnail descriptor.
+     * @param counter Counter of the bytes transferred to make the thumbnail. Null if not counted.
      */
     suspend fun getThumbnailDescriptor(
         request: StorageRequest,
         width: Int?,
         height: Int?,
+        counter: TransferCounter? = null,
         onFileRelease: suspend () -> Unit
     ): ParcelFileDescriptor? {
         val sizeHint = if (width == null || height == null) {
@@ -216,7 +231,7 @@ class StorageClientManager @Inject constructor(
                         sizeHint = sizeHint,
                         useExifThumbnail = useExifThumbnail,
                         getCacheKey = getCacheKey,
-                        getFileDescriptor = { getFileDescriptor(request, AccessMode.R) {} },
+                        getFileDescriptor = { getFileDescriptor(request, AccessMode.R, counter) {} },
                         onFileRelease = onFileRelease
                     )
                 } else {
@@ -224,6 +239,7 @@ class StorageClientManager @Inject constructor(
                     getFileDescriptor(
                         request = request,
                         mode = AccessMode.R,
+                        counter = counter,
                         onFileRelease = onFileRelease
                     )
                 }
@@ -234,7 +250,7 @@ class StorageClientManager @Inject constructor(
                     sizeHint = sizeHint,
                     extractFrame = extractVideoFrame,
                     getCacheKey = getCacheKey,
-                    getFileDescriptor = { getFileDescriptor(request, AccessMode.R) {} },
+                    getFileDescriptor = { getFileDescriptor(request, AccessMode.R, counter) {} },
                     onFileRelease = onFileRelease
                 )
             }

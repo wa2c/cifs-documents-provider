@@ -7,6 +7,7 @@ import android.content.Context
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.os.Build
+import android.text.format.Formatter
 import androidx.core.app.NotificationCompat
 import androidx.core.graphics.drawable.toBitmap
 import androidx.core.net.toUri
@@ -17,6 +18,7 @@ import com.wa2c.android.cifsdocumentsprovider.common.values.NOTIFICATION_CHANNEL
 import com.wa2c.android.cifsdocumentsprovider.common.values.NOTIFICATION_ID_PROVIDER
 import com.wa2c.android.cifsdocumentsprovider.common.values.NOTIFICATION_ID_PROVIDER_APP
 import com.wa2c.android.cifsdocumentsprovider.domain.model.OpenFile
+import com.wa2c.android.cifsdocumentsprovider.domain.model.TransferSpeed
 import com.wa2c.android.cifsdocumentsprovider.presentation.R
 import java.util.concurrent.ConcurrentHashMap
 
@@ -82,14 +84,26 @@ class ProviderNotification(
     /**
      * Group the files by the accessing app.
      */
-    private fun List<OpenFile>.toAppGroups(): List<AppGroup> {
+    private fun List<OpenFile>.toAppGroups(speeds: Map<String?, TransferSpeed>): List<AppGroup> {
         return groupBy { it.callingPackage }.map { (packageName, files) ->
             AppGroup(
                 tag = packageName ?: TAG_UNKNOWN_APP,
                 app = getAppInfo(packageName),
                 fileNames = files.map { it.uri.toUri().getFileName(context) }.filter { it.isNotBlank() }.distinct(),
+                speedText = (speeds[packageName] ?: TransferSpeed.ZERO).toText(),
             )
         }
+    }
+
+    /**
+     * Get the text of the transfer speed.
+     */
+    private fun TransferSpeed.toText(): String {
+        return context.getString(
+            R.string.notification_transfer_speed,
+            Formatter.formatShortFileSize(context, readBytesPerSecond),
+            Formatter.formatShortFileSize(context, writtenBytesPerSecond),
+        )
     }
 
     private fun createBuilder(): NotificationCompat.Builder {
@@ -98,19 +112,22 @@ class ProviderNotification(
             .setOngoing(true)
             .setSilent(true)
             .setSmallIcon(R.drawable.ic_notification)
+            .setGroup(GROUP_KEY_PROVIDER)
     }
 
     /**
-     * Create the foreground notification
+     * Create the foreground notification.
+     * This is the summary of the app notifications, so that they are shown together.
      */
     private fun createForegroundNotification(groups: List<AppGroup>): Notification {
         return createBuilder()
+            .setGroupSummary(true)
             .setContentTitle(context.getString(R.string.notification_title_provider))
             .setContentText(groups.joinToString(", ") { it.app.label })
             .setForegroundServiceBehavior(NotificationCompat.FOREGROUND_SERVICE_IMMEDIATE)
             .setStyle(
                 NotificationCompat.InboxStyle().also { style ->
-                    groups.forEach { style.addLine("${it.app.label} (${it.fileNames.size})") }
+                    groups.forEach { style.addLine("${it.app.label} (${it.fileNames.size})  ${it.speedText}") }
                 }
             )
             .build()
@@ -123,6 +140,7 @@ class ProviderNotification(
         return createBuilder()
             .setContentTitle(group.app.label)
             .setContentText(group.fileNames.joinToString(", "))
+            .setSubText(group.speedText)
             .setLargeIcon(group.app.icon)
             .setStyle(
                 NotificationCompat.InboxStyle().also { style ->
@@ -135,8 +153,8 @@ class ProviderNotification(
     /**
      * Create CoroutineWorker foreground info
      */
-    fun getNotificationInfo(list: List<OpenFile>): ForegroundInfo {
-        val notification = createForegroundNotification(list.toAppGroups())
+    fun getNotificationInfo(list: List<OpenFile>, speeds: Map<String?, TransferSpeed>): ForegroundInfo {
+        val notification = createForegroundNotification(list.toAppGroups(speeds))
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             ForegroundInfo(NOTIFICATION_ID_PROVIDER, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC)
         } else {
@@ -146,13 +164,14 @@ class ProviderNotification(
 
     /**
      * Update notification
+     * @param speeds Transfer speeds (key: package name. Null if unknown.)
      */
-    fun updateNotification(list: List<OpenFile>) {
+    fun updateNotification(list: List<OpenFile>, speeds: Map<String?, TransferSpeed>) {
         if (list.isEmpty()) {
             cancelAppNotifications()
             return
         }
-        val groups = list.toAppGroups()
+        val groups = list.toAppGroups(speeds)
         groups.forEach { group ->
             notificationManager.notify(group.tag, NOTIFICATION_ID_PROVIDER_APP, createAppNotification(group))
         }
@@ -184,11 +203,14 @@ class ProviderNotification(
         val tag: String,
         val app: AppInfo,
         val fileNames: List<String>,
+        val speedText: String,
     )
 
     companion object {
         /** Notification tag for unknown apps (package names never start with '_') */
         private const val TAG_UNKNOWN_APP = "_unknown"
+        /** Group key of the provider notifications */
+        private const val GROUP_KEY_PROVIDER = "provider"
     }
 
 }

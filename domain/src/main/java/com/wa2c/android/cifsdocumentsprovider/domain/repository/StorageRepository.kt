@@ -20,6 +20,7 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageReq
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.isInvalidFileName
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.rename
 import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.StorageClientManager
+import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.TransferCounter
 import com.wa2c.android.cifsdocumentsprovider.domain.IoDispatcher
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.addExtension
 import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toDataModel
@@ -30,17 +31,20 @@ import com.wa2c.android.cifsdocumentsprovider.domain.model.CallingPackageContext
 import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
 import com.wa2c.android.cifsdocumentsprovider.domain.model.OpenFile
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
+import com.wa2c.android.cifsdocumentsprovider.domain.model.TransferSpeed
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.firstOrNull
+import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -68,6 +72,33 @@ class StorageRepository @Inject internal constructor(
     val showNotification: Flow<Boolean> = openFileList.map {
         it.isNotEmpty() && appPreferences.useForegroundFlow.first()
     }.distinctUntilChanged()
+
+    /** Transfer counters of the calling apps */
+    private val transferCounters = TransferCounters()
+
+    /**
+     * Transfer speeds of the calling apps (key: package name. Null if unknown), measured at intervals while collected.
+     * Emitted only when changed, so 0 is emitted once after the transfer stopped.
+     */
+    val transferSpeedFlow: Flow<Map<String?, TransferSpeed>> = flow {
+        var previous = transferCounters.snapshot()
+        var previousTime = System.nanoTime()
+        while (true) {
+            delay(TRANSFER_SPEED_INTERVAL)
+            val current = transferCounters.snapshot()
+            val currentTime = System.nanoTime()
+            emit(TransferCounters.calculateSpeeds(previous, current, (currentTime - previousTime) / 1_000_000))
+            previous = current
+            previousTime = currentTime
+        }
+    }.distinctUntilChanged()
+
+    /**
+     * Get the transfer counter of the calling package of the current coroutine context.
+     */
+    private suspend fun currentTransferCounter(): TransferCounter {
+        return transferCounters.get(currentCoroutineContext()[CallingPackageContext]?.packageName)
+    }
 
     /**
      * File blocking queue entry.
@@ -330,7 +361,7 @@ class StorageRepository @Inject internal constructor(
             if (mode.isWritable && request.connection.readOnly) throw StorageException.Operation.ReadOnly()
             val entry = addBlockingQueue(request)
             try {
-                storageClientManager.getFileDescriptor(request, mode) {
+                storageClientManager.getFileDescriptor(request, mode, currentTransferCounter()) {
                     logD("release FileDescriptor: request=$request, mode=$mode")
                     onFileRelease()
                     removeBlockingQueue(entry)
@@ -357,7 +388,7 @@ class StorageRepository @Inject internal constructor(
 
             val entry = addBlockingQueue(request)
             try {
-                storageClientManager.getThumbnailDescriptor(request, width, height) {
+                storageClientManager.getThumbnailDescriptor(request, width, height, currentTransferCounter()) {
                     logD("release ThumbnailDescriptor : request=$request")
                     onFileRelease()
                     removeBlockingQueue(entry)
@@ -397,6 +428,8 @@ class StorageRepository @Inject internal constructor(
     companion object {
         /** Time to wait for the room in the file blocking queue (ms) */
         private const val QUEUE_TIMEOUT = 30_000L
+        /** Interval to measure the transfer speeds (ms) */
+        private const val TRANSFER_SPEED_INTERVAL = 2_000L
     }
 
 }
