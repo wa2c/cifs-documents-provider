@@ -79,6 +79,7 @@
     <string name="edit_option_thumbnail_image">Obrázok</string>
     <string name="edit_option_thumbnail_audio">Audio</string>
     <string name="edit_option_thumbnail_video">Video</string>
+    <string name="edit_option_thumbnail_pdf">PDF</string>
     <string name="edit_option_thumbnail_disabled">Zakázané</string>
     <string name="edit_option_thumbnail_exif_label">Pre obrázky získať vložené miniatúry</string>
     <string name="edit_option_thumbnail_video_frame_label">Pre videá získať miniatúry zo snímok</string>

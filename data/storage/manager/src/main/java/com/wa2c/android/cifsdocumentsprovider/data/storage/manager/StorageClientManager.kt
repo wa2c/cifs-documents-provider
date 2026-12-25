@@ -254,6 +254,14 @@ class StorageClientManager @Inject constructor(
                     onFileRelease = onFileRelease
                 )
             }
+            ThumbnailType.PDF -> {
+                fileDescriptorManager.getPdfThumbnailDescriptor(
+                    sizeHint = sizeHint,
+                    getCacheKey = getCacheKey,
+                    getFileDescriptor = { getFileDescriptor(request, AccessMode.R, counter) {} },
+                    onFileRelease = onFileRelease
+                )
+            }
             else -> null
         }
     }

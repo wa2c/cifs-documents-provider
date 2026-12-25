@@ -180,4 +180,5 @@ val ThumbnailType.labelRes: Int
         ThumbnailType.IMAGE -> R.string.edit_option_thumbnail_image
         ThumbnailType.AUDIO -> R.string.edit_option_thumbnail_audio
         ThumbnailType.VIDEO -> R.string.edit_option_thumbnail_video
+        ThumbnailType.PDF -> R.string.edit_option_thumbnail_pdf
     }

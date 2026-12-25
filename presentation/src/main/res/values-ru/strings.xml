@@ -79,6 +79,7 @@
     <string name="edit_option_thumbnail_image">Изображение</string>
     <string name="edit_option_thumbnail_audio">Аудио</string>
     <string name="edit_option_thumbnail_video">Видео</string>
+    <string name="edit_option_thumbnail_pdf">PDF</string>
     <string name="edit_option_thumbnail_disabled">Отключено</string>
     <string name="edit_option_thumbnail_exif_label">Получать встроенные эскизы для изображений</string>
     <string name="edit_option_thumbnail_video_frame_label">Получать эскизы из кадров для видео</string>

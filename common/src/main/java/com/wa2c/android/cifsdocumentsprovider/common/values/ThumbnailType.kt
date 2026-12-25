@@ -13,6 +13,8 @@ enum class ThumbnailType(
     AUDIO("audio"),
     /** Video */
     VIDEO("video"),
+    /** PDF (the first page) */
+    PDF("application/pdf"),
     ;
 
     companion object {

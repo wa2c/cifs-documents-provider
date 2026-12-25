@@ -79,6 +79,7 @@
     <string name="edit_option_thumbnail_image">ပုံ</string>
     <string name="edit_option_thumbnail_audio">အသံ</string>
     <string name="edit_option_thumbnail_video">ဗီဒီယို</string>
+    <string name="edit_option_thumbnail_pdf">PDF</string>
     <string name="edit_option_thumbnail_disabled">ပိတ်ပါ။</string>
     <string name="edit_option_thumbnail_exif_label">ပုံများအတွက် ထည့်သွင်းထားသော thumbnail များကို ရယူပါ</string>
     <string name="edit_option_thumbnail_video_frame_label">ဗီဒီယိုများအတွက် frame မှ thumbnail များကို ရယူပါ</string>

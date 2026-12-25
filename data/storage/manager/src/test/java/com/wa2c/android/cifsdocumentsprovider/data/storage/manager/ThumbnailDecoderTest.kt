@@ -38,4 +38,20 @@ class ThumbnailDecoderTest {
         assertNull(ThumbnailDecoder.calculateFrameSize(0, 1080, 256, 256))
     }
 
+    @Test
+    fun calculatePageSize() {
+        // At least as large as the hint, keeping the aspect ratio (A4: 595x842 points)
+        assertEquals(256 to 363, ThumbnailDecoder.calculatePageSize(595, 842, 256, 256))
+        assertEquals(363 to 256, ThumbnailDecoder.calculatePageSize(842, 595, 256, 256))
+        // Enlarged
+        assertEquals(1024 to 1450, ThumbnailDecoder.calculatePageSize(595, 842, 1024, 1024))
+        // Not larger than the maximum size
+        assertEquals(1448 to 2048, ThumbnailDecoder.calculatePageSize(595, 842, 4096, 4096))
+        assertEquals(2048 to 205, ThumbnailDecoder.calculatePageSize(10000, 1000, 256, 256))
+        // Without the hint
+        assertEquals(724 to 1024, ThumbnailDecoder.calculatePageSize(595, 842, 0, 0))
+        // Unknown size
+        assertNull(ThumbnailDecoder.calculatePageSize(0, 842, 256, 256))
+    }
+
 }

@@ -79,6 +79,7 @@
     <string name="edit_option_thumbnail_image">Image</string>
     <string name="edit_option_thumbnail_audio">Audio</string>
     <string name="edit_option_thumbnail_video">Video</string>
+    <string name="edit_option_thumbnail_pdf">PDF</string>
     <string name="edit_option_thumbnail_disabled">Disabled</string>
     <string name="edit_option_thumbnail_exif_label">Get embedded thumbnails for images</string>
     <string name="edit_option_thumbnail_video_frame_label">Get thumbnails from frames for videos</string>

@@ -2,6 +2,8 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.manager
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.Color
+import android.graphics.pdf.PdfRenderer
 import android.media.MediaMetadataRetriever
 import android.os.Build
 import android.os.Handler
@@ -9,6 +11,7 @@ import android.os.HandlerThread
 import android.os.ParcelFileDescriptor
 import android.os.ProxyFileDescriptorCallback
 import android.os.storage.StorageManager
+import android.system.ErrnoException
 import android.system.Os
 import android.system.OsConstants
 import android.util.Size
@@ -87,7 +90,12 @@ class FileDescriptorManager @Inject internal constructor(
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                logE(e)
+                if (e.isBrokenPipe()) {
+                    // The app closed the pipe without reading. (e.g. Cancelled loading) The thumbnail is cached before writing.
+                    logW("Thumbnail pipe closed by the app: ${e.message}")
+                } else {
+                    logE(e)
+                }
             } finally {
                 thumbnailJobs.remove(this.coroutineContext.job)
                 withContext(NonCancellable) { onFileRelease() }
@@ -98,6 +106,14 @@ class FileDescriptorManager @Inject internal constructor(
             it.start()
         }
         return pipe[0]
+    }
+
+    /**
+     * True if caused by writing to the pipe closed by the reader. (EPIPE)
+     */
+    private fun Throwable.isBrokenPipe(): Boolean {
+        return generateSequence(this) { it.cause }.take(MAX_CAUSE_DEPTH)
+            .any { it is ErrnoException && it.errno == OsConstants.EPIPE }
     }
 
     /**
@@ -236,6 +252,76 @@ class FileDescriptorManager @Inject internal constructor(
     }
 
     /**
+     * Get PDF thumbnail (the first page) descriptor, rendered at least as large as the size hint if given.
+     * @param getCacheKey Get the keys of the thumbnail cache. Null if not cached.
+     */
+    internal fun getPdfThumbnailDescriptor(
+        sizeHint: Size?,
+        getCacheKey: suspend () -> ThumbnailCache.Keys?,
+        getFileDescriptor: suspend () -> ParcelFileDescriptor,
+        onFileRelease: suspend () -> Unit,
+    ): ParcelFileDescriptor {
+        return writeThumbnailAsync(onFileRelease) { output ->
+            val cacheKey = getCacheKey()
+            if (writeCache(cacheKey, output)) return@writeThumbnailAsync
+            val validSizeHint = sizeHint?.takeIf { ThumbnailDecoder.isValidSizeHint(it) }
+            val bitmap = try {
+                renderPdfPage(getFileDescriptor(), validSizeHint)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // e.g. Encrypted (SecurityException), corrupted (IOException). Retried after the failure expires.
+                logW(e)
+                null
+            }
+            if (bitmap == null) {
+                cacheFailure(cacheKey)
+                return@writeThumbnailAsync
+            }
+            val data = try {
+                ThumbnailDecoder.encodeBitmap(bitmap)
+            } finally {
+                bitmap.recycle()
+            }
+            writeAndCache(cacheKey, data, output)
+        }
+    }
+
+    /**
+     * Render the first page of the PDF on a white background.
+     * @param pfd Seekable file descriptor of the PDF. Closed by this method.
+     * @return Page bitmap, or null if the PDF has no page.
+     */
+    private fun renderPdfPage(pfd: ParcelFileDescriptor, sizeHint: Size?): Bitmap? {
+        // The renderer closes the file descriptor when closed.
+        val pdfRenderer = try {
+            PdfRenderer(pfd)
+        } catch (e: Exception) {
+            pfd.close()
+            throw e
+        }
+        return pdfRenderer.use { renderer ->
+            if (renderer.pageCount <= 0) return@use null
+            renderer.openPage(0).use { page ->
+                val (width, height) = ThumbnailDecoder.calculatePageSize(page.width, page.height, sizeHint?.width ?: 0, sizeHint?.height ?: 0)
+                    ?: return@use null
+                Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888).also { bitmap ->
+                    try {
+                        // The page is transparent.
+                        bitmap.eraseColor(Color.WHITE)
+                        page.render(bitmap, null, null, PdfRenderer.Page.RENDER_MODE_FOR_DISPLAY)
+                        // Opaque, to be encoded as JPEG.
+                        bitmap.setHasAlpha(false)
+                    } catch (e: Exception) {
+                        bitmap.recycle()
+                        throw e
+                    }
+                }
+            }
+        }
+    }
+
+    /**
      * Use the retriever and release it.
      */
     private inline fun <T> MediaMetadataRetriever.useRetriever(block: (MediaMetadataRetriever) -> T): T {
@@ -304,5 +390,7 @@ class FileDescriptorManager @Inject internal constructor(
         private const val THUMBNAIL_CACHE_DIR = "thumbnail"
         /** Frame time to get the representative frame */
         private const val FRAME_TIME_REPRESENTATIVE = -1L
+        /** Maximum depth of the causes to check (not to loop with a circular cause) */
+        private const val MAX_CAUSE_DEPTH = 10
     }
 }

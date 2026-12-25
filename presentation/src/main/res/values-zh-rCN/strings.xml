@@ -79,6 +79,7 @@
     <string name="edit_option_thumbnail_image">图片</string>
     <string name="edit_option_thumbnail_audio">音频</string>
     <string name="edit_option_thumbnail_video">视频</string>
+    <string name="edit_option_thumbnail_pdf">PDF</string>
     <string name="edit_option_thumbnail_disabled">禁用</string>
     <string name="edit_option_thumbnail_exif_label">图片获取内嵌缩略图</string>
     <string name="edit_option_thumbnail_video_frame_label">视频从帧获取缩略图</string>

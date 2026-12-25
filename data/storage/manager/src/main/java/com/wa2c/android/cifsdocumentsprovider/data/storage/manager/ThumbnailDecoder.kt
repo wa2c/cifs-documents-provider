@@ -31,6 +31,9 @@ internal object ThumbnailDecoder {
     /** Maximum size of the video frame without the size hint */
     private const val DEFAULT_FRAME_SIZE = 1024
 
+    /** Maximum size of the rendered PDF page */
+    private const val MAX_PAGE_SIZE = 2048
+
     /** Tolerance of the floating point error when rounding up */
     private const val ROUNDING_TOLERANCE = 1e-6
 
@@ -127,6 +130,26 @@ internal object ThumbnailDecoder {
         }.coerceAtMost(1.0)
         // Round up, ignoring the floating point error.
         fun scaled(length: Int) = kotlin.math.ceil(length * scale - ROUNDING_TOLERANCE).toInt().coerceIn(1, length)
+        return scaled(width) to scaled(height)
+    }
+
+    /**
+     * Get the size to render the PDF page, at least as large as the hint, keeping the aspect ratio.
+     * The page is vector, so it may be enlarged, but fits in the maximum size not to use too much memory.
+     * Without the hint (0), the page fits in the default size.
+     * @param width Page width (points)
+     * @param height Page height (points)
+     * @return Render size (width to height), or null if the page size is unknown.
+     */
+    fun calculatePageSize(width: Int, height: Int, hintWidth: Int, hintHeight: Int): Pair<Int, Int>? {
+        if (width <= 0 || height <= 0) return null
+        val scale = if (hintWidth > 0 && hintHeight > 0) {
+            maxOf(hintWidth.toDouble() / width, hintHeight.toDouble() / height)
+        } else {
+            minOf(DEFAULT_FRAME_SIZE.toDouble() / width, DEFAULT_FRAME_SIZE.toDouble() / height)
+        }.coerceAtMost(minOf(MAX_PAGE_SIZE.toDouble() / width, MAX_PAGE_SIZE.toDouble() / height))
+        // Round up, ignoring the floating point error.
+        fun scaled(length: Int) = kotlin.math.ceil(length * scale - ROUNDING_TOLERANCE).toInt().coerceAtLeast(1)
         return scaled(width) to scaled(height)
     }
 

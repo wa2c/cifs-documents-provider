@@ -79,6 +79,7 @@
     <string name="edit_option_thumbnail_image">Bild</string>
     <string name="edit_option_thumbnail_audio">Audio</string>
     <string name="edit_option_thumbnail_video">Video</string>
+    <string name="edit_option_thumbnail_pdf">PDF</string>
     <string name="edit_option_thumbnail_disabled">Deaktiviert</string>
     <string name="edit_option_thumbnail_exif_label">Eingebettete Vorschaubilder für Bilder abrufen</string>
     <string name="edit_option_thumbnail_video_frame_label">Vorschaubilder für Videos aus Einzelbildern abrufen</string>

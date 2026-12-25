@@ -79,6 +79,7 @@
     <string name="edit_option_thumbnail_image">Imagen</string>
     <string name="edit_option_thumbnail_audio">Audio</string>
     <string name="edit_option_thumbnail_video">Video</string>
+    <string name="edit_option_thumbnail_pdf">PDF</string>
     <string name="edit_option_thumbnail_disabled">Desactivado</string>
     <string name="edit_option_thumbnail_exif_label">Obtener miniaturas incrustadas para imágenes</string>
     <string name="edit_option_thumbnail_video_frame_label">Obtener miniaturas de fotogramas para vídeos</string>

@@ -79,6 +79,7 @@
     <string name="edit_option_thumbnail_image">이미지</string>
     <string name="edit_option_thumbnail_audio">음성</string>
     <string name="edit_option_thumbnail_video">영상</string>
+    <string name="edit_option_thumbnail_pdf">PDF</string>
     <string name="edit_option_thumbnail_disabled">비활성</string>
     <string name="edit_option_thumbnail_exif_label">이미지는 내장 썸네일 가져오기</string>
     <string name="edit_option_thumbnail_video_frame_label">동영상은 프레임에서 썸네일 가져오기</string>
