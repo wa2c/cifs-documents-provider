@@ -23,4 +23,5 @@
     <string name="enum_storage_ftps_apache">FTP over SSL/TLS (Apache Commons)</string>
     <string name="enum_storage_sftp_apache">SSH FTP (Apache Commons)</string>
 
+    <string name="notification_transfer_speed">↓ %1$s/s  ↑ %2$s/s</string>
 </resources>
