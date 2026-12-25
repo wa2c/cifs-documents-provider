@@ -26,6 +26,8 @@ sealed class StorageConnection {
     abstract val thumbnailTypes: List<String>
     /** True to use the thumbnails embedded in the images (EXIF) */
     abstract val exifThumbnail: Boolean
+    /** True to extract a frame of the videos if no picture is embedded */
+    abstract val videoFrameThumbnail: Boolean
 
     open val uri: String
         get() = getUriText(storage, host, port, folder, true) ?: ""
@@ -69,6 +71,7 @@ sealed class StorageConnection {
         override val extension: Boolean = false,
         override val thumbnailTypes: List<String> = emptyList(),
         override val exifThumbnail: Boolean = false,
+        override val videoFrameThumbnail: Boolean = false,
         val domain: String?,
         val enableDfs: Boolean,
         val enableEncryption: Boolean = false,
@@ -93,6 +96,7 @@ sealed class StorageConnection {
         override val extension: Boolean = false,
         override val thumbnailTypes: List<String> = emptyList(),
         override val exifThumbnail: Boolean = false,
+        override val videoFrameThumbnail: Boolean = false,
         val encoding: String,
         val isActiveMode: Boolean,
         val isImplicitMode: Boolean = false,
@@ -120,6 +124,7 @@ sealed class StorageConnection {
         override val extension: Boolean = false,
         override val thumbnailTypes: List<String> = emptyList(),
         override val exifThumbnail: Boolean = false,
+        override val videoFrameThumbnail: Boolean = false,
         val keyFileUri: String? = null,
         val keyData: String? = null,
         val keyPassphrase: String? = null,

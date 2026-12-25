@@ -191,12 +191,17 @@ class StorageClientManager @Inject constructor(
             Size(width, height)
         }
         val useExifThumbnail = request.connection.exifThumbnail
+        val extractVideoFrame = request.thumbnailType == ThumbnailType.VIDEO && request.connection.videoFrameThumbnail
         // The file size and the last modified time identify the file, so that a changed file has a new thumbnail.
         val getCacheKey: suspend () -> ThumbnailCache.Keys? = {
             try {
                 val file = getFile(request)
-                // The thumbnail differs with the EXIF setting.
-                val variant = if (request.thumbnailType == ThumbnailType.IMAGE && useExifThumbnail) VARIANT_EXIF else ""
+                // The thumbnail differs with the settings.
+                val variant = when {
+                    request.thumbnailType == ThumbnailType.IMAGE && useExifThumbnail -> VARIANT_EXIF
+                    extractVideoFrame -> VARIANT_VIDEO_FRAME
+                    else -> ""
+                }
                 ThumbnailCache.getKeys(request.uri, file.size, file.lastModified, sizeHint?.width ?: 0, sizeHint?.height ?: 0, variant)
             } catch (e: Exception) {
                 logW(e)
@@ -227,7 +232,7 @@ class StorageClientManager @Inject constructor(
             ThumbnailType.VIDEO, -> {
                 fileDescriptorManager.getMediaThumbnailDescriptor(
                     sizeHint = sizeHint,
-                    extractFrame = request.thumbnailType == ThumbnailType.VIDEO,
+                    extractFrame = extractVideoFrame,
                     getCacheKey = getCacheKey,
                     getFileDescriptor = { getFileDescriptor(request, AccessMode.R) {} },
                     onFileRelease = onFileRelease
@@ -244,5 +249,7 @@ class StorageClientManager @Inject constructor(
     companion object {
         /** Cache variant of the thumbnail using EXIF */
         private const val VARIANT_EXIF = "exif"
+        /** Cache variant of the thumbnail extracting the video frame */
+        private const val VARIANT_VIDEO_FRAME = "frame"
     }
 }

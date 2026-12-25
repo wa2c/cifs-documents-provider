@@ -80,7 +80,8 @@
     <string name="edit_option_thumbnail_audio">صوتي</string>
     <string name="edit_option_thumbnail_video">فيديو</string>
     <string name="edit_option_thumbnail_disabled">عاجز</string>
-    <string name="edit_option_thumbnail_exif_label">استخدام الصور المصغرة المضمنة للصور</string>
+    <string name="edit_option_thumbnail_exif_label">الحصول على الصور المصغرة المضمنة للصور</string>
+    <string name="edit_option_thumbnail_video_frame_label">الحصول على الصور المصغرة من الإطارات للفيديو</string>
     <string name="edit_info_section_title">معلومات</string>
     <string name="edit_storage_uri_title">عنوان التخزين</string>
     <string name="edit_provider_uri_title">عنوان التشارك</string>

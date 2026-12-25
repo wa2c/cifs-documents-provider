@@ -790,6 +790,15 @@ private fun EditScreenContainer(
                         connectionState.value = connectionState.value.copy(optionExifThumbnail = it)
                     }
 
+                    InputCheck(
+                        title = stringResource(id = R.string.edit_option_thumbnail_video_frame_label),
+                        value = connectionState.value.optionVideoFrameThumbnail,
+                        focusManager = focusManager,
+                        enabled = connectionState.value.optionThumbnailTypes.contains(ThumbnailType.VIDEO),
+                    ) {
+                        connectionState.value = connectionState.value.copy(optionVideoFrameThumbnail = it)
+                    }
+
                     // URI
 
                     SectionTitle(

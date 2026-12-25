@@ -80,7 +80,8 @@
     <string name="edit_option_thumbnail_audio">音频</string>
     <string name="edit_option_thumbnail_video">视频</string>
     <string name="edit_option_thumbnail_disabled">禁用</string>
-    <string name="edit_option_thumbnail_exif_label">图片使用内嵌缩略图</string>
+    <string name="edit_option_thumbnail_exif_label">图片获取内嵌缩略图</string>
+    <string name="edit_option_thumbnail_video_frame_label">视频从帧获取缩略图</string>
     <string name="edit_info_section_title">信息</string>
     <string name="edit_storage_uri_title">存储 URI</string>
     <string name="edit_provider_uri_title">分享 URI</string>

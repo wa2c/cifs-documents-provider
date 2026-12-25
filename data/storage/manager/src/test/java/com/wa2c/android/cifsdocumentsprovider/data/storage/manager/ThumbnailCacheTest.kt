@@ -115,8 +115,9 @@ class ThumbnailCacheTest {
         val keys = checkNotNull(ThumbnailCache.getKeys("smb://host/share/a.jpg", 100, 1000, 256, 256, "exif"))
         assertEquals(ThumbnailCache.getKey("smb://host/share/a.jpg", 100, 1000, 256, 256, "exif"), keys.thumbnail)
         assertNotEquals(keys.thumbnail, keys.failure)
-        // The failure is common to all the sizes and the variants.
-        assertEquals(keys.failure, ThumbnailCache.getKeys("smb://host/share/a.jpg", 100, 1000, 512, 512)?.failure)
+        // The failure is common to all the sizes, but differs with the variant. (e.g. the EXIF thumbnail may be usable)
+        assertEquals(keys.failure, ThumbnailCache.getKeys("smb://host/share/a.jpg", 100, 1000, 512, 512, "exif")?.failure)
+        assertNotEquals(keys.failure, ThumbnailCache.getKeys("smb://host/share/a.jpg", 100, 1000, 256, 256)?.failure)
         // A changed file has another failure key.
         assertNotEquals(keys.failure, ThumbnailCache.getKeys("smb://host/share/a.jpg", 101, 1000, 256, 256)?.failure)
         assertNotEquals(keys.failure, ThumbnailCache.getKeys("smb://host/share/a.jpg", 100, 1001, 256, 256)?.failure)

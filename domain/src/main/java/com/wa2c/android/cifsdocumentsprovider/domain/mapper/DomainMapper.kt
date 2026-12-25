@@ -153,6 +153,7 @@ internal object DomainMapper {
                     optionThumbnailTypes = thumbnailTypes.mapNotNull { ThumbnailType.findByType(it) },
                     optionAddExtension = extension,
                     optionExifThumbnail = exifThumbnail,
+                    optionVideoFrameThumbnail = videoFrameThumbnail,
                 )
             }
             is StorageConnection.Ftp -> {
@@ -174,6 +175,7 @@ internal object DomainMapper {
                     optionThumbnailTypes = thumbnailTypes.mapNotNull { ThumbnailType.findByType(it) },
                     optionAddExtension = extension,
                     optionExifThumbnail = exifThumbnail,
+                    optionVideoFrameThumbnail = videoFrameThumbnail,
                 )
             }
             is StorageConnection.Sftp -> {
@@ -197,6 +199,7 @@ internal object DomainMapper {
                     optionThumbnailTypes = thumbnailTypes.mapNotNull { ThumbnailType.findByType(it) },
                     optionAddExtension = extension,
                     optionExifThumbnail = exifThumbnail,
+                    optionVideoFrameThumbnail = videoFrameThumbnail,
                 )
             }
         }
@@ -256,6 +259,7 @@ internal object DomainMapper {
                     thumbnailTypes = optionThumbnailTypes.map { it.type },
                     extension = optionAddExtension,
                     exifThumbnail = optionExifThumbnail,
+                    videoFrameThumbnail = optionVideoFrameThumbnail,
                     domain = domain,
                     enableDfs = enableDfs,
                     enableEncryption = enableEncryption,
@@ -278,6 +282,7 @@ internal object DomainMapper {
                     thumbnailTypes = optionThumbnailTypes.map { it.type },
                     extension = optionAddExtension,
                     exifThumbnail = optionExifThumbnail,
+                    videoFrameThumbnail = optionVideoFrameThumbnail,
                     encoding = encoding,
                     isActiveMode = isFtpActiveMode,
                     isImplicitMode = isFtpsImplicit,
@@ -299,6 +304,7 @@ internal object DomainMapper {
                     thumbnailTypes = optionThumbnailTypes.map { it.type },
                     extension = optionAddExtension,
                     exifThumbnail = optionExifThumbnail,
+                    videoFrameThumbnail = optionVideoFrameThumbnail,
                     keyFileUri = keyFileUri,
                     keyData = keyData,
                     keyPassphrase = keyPassphrase,

@@ -80,7 +80,8 @@
     <string name="edit_option_thumbnail_audio">Audio</string>
     <string name="edit_option_thumbnail_video">Video</string>
     <string name="edit_option_thumbnail_disabled">Deaktiviert</string>
-    <string name="edit_option_thumbnail_exif_label">Eingebettete Vorschaubilder für Bilder verwenden</string>
+    <string name="edit_option_thumbnail_exif_label">Eingebettete Vorschaubilder für Bilder abrufen</string>
+    <string name="edit_option_thumbnail_video_frame_label">Vorschaubilder für Videos aus Einzelbildern abrufen</string>
     <string name="edit_info_section_title">Information</string>
     <string name="edit_storage_uri_title">Speicher-URI</string>
     <string name="edit_provider_uri_title">Gemeinsame URI</string>

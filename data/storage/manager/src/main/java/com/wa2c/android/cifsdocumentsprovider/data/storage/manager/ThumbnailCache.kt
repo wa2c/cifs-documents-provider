@@ -150,7 +150,7 @@ internal class ThumbnailCache(
     data class Keys(
         /** Key of the thumbnail */
         val thumbnail: String,
-        /** Key of the failure, common to all the sizes and the variants */
+        /** Key of the failure, common to all the sizes */
         val failure: String,
     )
 
@@ -176,7 +176,7 @@ internal class ThumbnailCache(
         fun getKeys(uri: String, fileSize: Long, lastModified: Long, width: Int, height: Int, variant: String = ""): Keys? {
             return Keys(
                 thumbnail = getKey(uri, fileSize, lastModified, width, height, variant) ?: return null,
-                failure = getKey(uri, fileSize, lastModified, 0, 0, VARIANT_FAILURE) ?: return null,
+                failure = getKey(uri, fileSize, lastModified, 0, 0, "$VARIANT_FAILURE:$variant") ?: return null,
             )
         }
 

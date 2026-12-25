@@ -80,7 +80,8 @@
     <string name="edit_option_thumbnail_audio">Audio</string>
     <string name="edit_option_thumbnail_video">Video</string>
     <string name="edit_option_thumbnail_disabled">Disabled</string>
-    <string name="edit_option_thumbnail_exif_label">Use embedded thumbnails for images</string>
+    <string name="edit_option_thumbnail_exif_label">Get embedded thumbnails for images</string>
+    <string name="edit_option_thumbnail_video_frame_label">Get thumbnails from frames for videos</string>
     <string name="edit_info_section_title">Information</string>
     <string name="edit_storage_uri_title">Storage URI</string>
     <string name="edit_provider_uri_title">Shared URI</string>
