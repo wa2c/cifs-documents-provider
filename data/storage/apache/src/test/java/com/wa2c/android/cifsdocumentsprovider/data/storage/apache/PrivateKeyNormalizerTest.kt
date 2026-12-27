@@ -2,6 +2,7 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.apache
 
 import com.jcraft.jsch.JSch
 import com.jcraft.jsch.JSchException
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.normalizePrivateKey
 import org.bouncycastle.asn1.ASN1ObjectIdentifier
 import org.bouncycastle.asn1.ASN1OctetString
 import org.bouncycastle.asn1.ASN1Sequence

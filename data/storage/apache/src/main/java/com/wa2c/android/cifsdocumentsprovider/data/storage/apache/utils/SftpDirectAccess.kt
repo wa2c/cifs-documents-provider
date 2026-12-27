@@ -1,4 +1,4 @@
-package com.wa2c.android.cifsdocumentsprovider.data.storage.apache
+package com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils
 
 import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.Session

@@ -4,6 +4,8 @@ import com.hierynomus.security.AEADBlockCipher
 import com.hierynomus.security.Cipher
 import com.hierynomus.security.SecurityException
 import com.hierynomus.security.bc.BCSecurityProvider
+import com.wa2c.android.cifsdocumentsprovider.data.storage.smbj.utils.AesCcmCipher
+import com.wa2c.android.cifsdocumentsprovider.data.storage.smbj.utils.SmbjSecurityProvider
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue

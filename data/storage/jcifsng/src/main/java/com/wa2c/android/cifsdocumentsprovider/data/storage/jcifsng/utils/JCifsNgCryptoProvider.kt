@@ -1,10 +1,11 @@
-package com.wa2c.android.cifsdocumentsprovider.data.storage.jcifsng
+package com.wa2c.android.cifsdocumentsprovider.data.storage.jcifsng.utils
 
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import jcifs.util.Crypto
 import org.bouncycastle.jce.provider.BouncyCastleProvider
 import java.security.Provider
 import java.util.Locale
+import javax.crypto.Mac
 
 /**
  * Crypto provider of JCIFS-ng, which uses the platform AES-CMAC if available.
@@ -18,7 +19,7 @@ internal class JCifsNgCryptoProvider : Provider(NAME, 1.0, "BouncyCastle with th
     /** The platform AES-CMAC service, or null if not available. */
     private val platformCmac: Service? by lazy {
         try {
-            javax.crypto.Mac.getInstance(CMAC).provider.getService(MAC, CMAC)
+            Mac.getInstance(CMAC).provider.getService(MAC, CMAC)
         } catch (e: Exception) {
             logW("Platform AES-CMAC is not available: $e")
             null

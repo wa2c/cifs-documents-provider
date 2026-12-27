@@ -3,6 +3,10 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.apache
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.CONNECTION_TIMEOUT
 import com.wa2c.android.cifsdocumentsprovider.common.values.READ_TIMEOUT
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.DirectAccess
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.FtpDirectAccess
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.FtpRandomReader
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.RandomReader
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageConnection
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +61,15 @@ class ApacheFtpClient(
         // The same path as FtpFileObject
         val path = UriParser.decode(fileSystem.rootName.getRelativeName(file.name))
         val limiter = transferLimiters.getOrPut((file.name as GenericFileName).hostName.lowercase()) { FtpRandomReader.TransferLimiter() }
-        return { fileSize -> FtpRandomReader(path, fileSize, fileSystem::getClient, fileSystem::putClient, limiter) }
+        return { fileSize ->
+            FtpRandomReader(
+                path,
+                fileSize,
+                fileSystem::getClient,
+                fileSystem::putClient,
+                limiter
+            )
+        }
     }
 
     /**

@@ -11,9 +11,9 @@ import com.wa2c.android.cifsdocumentsprovider.data.db.ConnectionSettingDao
 import com.wa2c.android.cifsdocumentsprovider.data.preference.AppPreferencesDataStore
 import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.SshKeyManager
 import com.wa2c.android.cifsdocumentsprovider.domain.IoDispatcher
-import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toDataModel
-import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toDomainModel
-import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toIndexModel
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.DomainMapper.toDataModel
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.DomainMapper.toDomainModel
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.DomainMapper.toIndexModel
 import com.wa2c.android.cifsdocumentsprovider.domain.model.AppMessage
 import com.wa2c.android.cifsdocumentsprovider.domain.model.KnownHost
 import com.wa2c.android.cifsdocumentsprovider.domain.model.SettingsModel

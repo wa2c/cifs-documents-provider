@@ -1,4 +1,4 @@
-package com.wa2c.android.cifsdocumentsprovider.data.storage.smbj
+package com.wa2c.android.cifsdocumentsprovider.data.storage.smbj.utils
 
 import com.hierynomus.security.AEADBlockCipher
 import com.hierynomus.security.Mac
@@ -9,6 +9,7 @@ import com.hierynomus.security.jce.JceSecurityProvider
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import javax.crypto.Cipher
 
 /**
  * Security provider of SMBJ, which uses the platform MACs and ciphers if available.
@@ -30,7 +31,7 @@ internal class SmbjSecurityProvider(
     }
 
     override fun getAEADBlockCipher(name: String): AEADBlockCipher {
-        if (name.uppercase(Locale.ROOT) in JCE_CIPHER_NAMES && isAvailable(name) { javax.crypto.Cipher.getInstance(name) }) {
+        if (name.uppercase(Locale.ROOT) in JCE_CIPHER_NAMES && isAvailable(name) { Cipher.getInstance(name) }) {
             return jceProvider.getAEADBlockCipher(name)
         }
         if (name.uppercase(Locale.ROOT) == CCM_NAME && AesCcmCipher.isAvailable) {

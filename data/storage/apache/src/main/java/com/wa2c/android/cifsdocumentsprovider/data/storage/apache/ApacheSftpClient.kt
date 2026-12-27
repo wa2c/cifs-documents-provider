@@ -4,6 +4,10 @@ import com.jcraft.jsch.ChannelSftp
 import com.jcraft.jsch.SftpException
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.CONNECTION_TIMEOUT
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.DirectAccess
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.SftpDirectAccess
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.escapeWildcard
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.normalizePrivateKey
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageConnection
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers

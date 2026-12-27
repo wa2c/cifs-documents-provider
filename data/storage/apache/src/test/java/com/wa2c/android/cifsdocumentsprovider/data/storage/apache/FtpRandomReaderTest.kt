@@ -1,6 +1,7 @@
 package com.wa2c.android.cifsdocumentsprovider.data.storage.apache
 
-import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.FtpRandomReader.Companion.BLOCK_SIZE
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.FtpRandomReader
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.FtpRandomReader.Companion.BLOCK_SIZE
 import org.apache.commons.net.ftp.FTPFile
 import org.apache.commons.vfs2.provider.ftp.FtpClient
 import org.junit.Assert.assertArrayEquals

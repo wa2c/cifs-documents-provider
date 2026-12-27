@@ -1,4 +1,4 @@
-package com.wa2c.android.cifsdocumentsprovider.data.storage.apache
+package com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils
 
 import java.io.Closeable
 import java.io.IOException

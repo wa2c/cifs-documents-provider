@@ -1,5 +1,6 @@
 package com.wa2c.android.cifsdocumentsprovider.data.storage.apache
 
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.FtpDirectAccess
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.FolderEntry
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.LinkTarget
 import org.apache.commons.net.ftp.FTP

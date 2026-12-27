@@ -1,4 +1,4 @@
-package com.wa2c.android.cifsdocumentsprovider.domain.repository
+package com.wa2c.android.cifsdocumentsprovider.domain.utils
 
 import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.TransferCounter
 import com.wa2c.android.cifsdocumentsprovider.domain.model.TransferSpeed

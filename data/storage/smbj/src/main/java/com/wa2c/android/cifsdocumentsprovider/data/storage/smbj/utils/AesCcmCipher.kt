@@ -1,4 +1,4 @@
-package com.wa2c.android.cifsdocumentsprovider.data.storage.smbj
+package com.wa2c.android.cifsdocumentsprovider.data.storage.smbj.utils
 
 import com.hierynomus.security.AEADBlockCipher
 import com.hierynomus.security.Cipher

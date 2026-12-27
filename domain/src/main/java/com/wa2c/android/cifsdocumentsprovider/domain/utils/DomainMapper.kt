@@ -1,4 +1,4 @@
-package com.wa2c.android.cifsdocumentsprovider.domain.mapper
+package com.wa2c.android.cifsdocumentsprovider.domain.utils
 
 import android.net.Uri
 import android.webkit.MimeTypeMap

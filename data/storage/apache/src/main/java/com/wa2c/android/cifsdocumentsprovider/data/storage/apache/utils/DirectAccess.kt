@@ -1,4 +1,4 @@
-package com.wa2c.android.cifsdocumentsprovider.data.storage.apache
+package com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils
 
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.FolderEntry
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.LinkTarget

@@ -1,4 +1,4 @@
-package com.wa2c.android.cifsdocumentsprovider.domain.repository
+package com.wa2c.android.cifsdocumentsprovider.domain.utils
 
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.locks.ReentrantLock

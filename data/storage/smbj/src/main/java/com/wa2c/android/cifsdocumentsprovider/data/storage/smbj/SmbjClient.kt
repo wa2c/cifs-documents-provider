@@ -50,12 +50,14 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.getC
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.isInvalidFileName
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.rename
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.toUncSeparator
+import com.wa2c.android.cifsdocumentsprovider.data.storage.smbj.utils.SmbjSecurityProvider
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
+import kotlin.time.Duration.Companion.milliseconds
 
 /**
  * SMBJ Client
@@ -420,7 +422,7 @@ class SmbjClient(
             } catch (e: Exception) {
                 if (!isInUse(e)) throw e
             }
-            delay(IN_USE_RETRY_INTERVAL)
+            delay(IN_USE_RETRY_INTERVAL.milliseconds)
         }
         return block()
     }

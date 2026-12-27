@@ -13,6 +13,8 @@ import com.wa2c.android.cifsdocumentsprovider.common.utils.throwStorageCommonExc
 import com.wa2c.android.cifsdocumentsprovider.common.values.AccessMode
 import com.wa2c.android.cifsdocumentsprovider.common.values.OPEN_FILE_LIMIT_MAX
 import com.wa2c.android.cifsdocumentsprovider.common.values.URI_SEPARATOR
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.DirectAccess
+import com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.RandomReader
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageClient
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageConnection
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageFile
@@ -98,7 +100,7 @@ abstract class ApacheVfsClient(
     ): String?
 
     /**
-     * True if the file must be deleted by [DirectAccess].
+     * True if the file must be deleted by [com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils.DirectAccess].
      * VFS cannot delete a folder safely, because it follows the links in the folder. It also cannot find a broken link.
      */
     protected open fun isDirectDeletionRequired(file: FileObject): Boolean = !file.isFile

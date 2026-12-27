@@ -1,6 +1,6 @@
 package com.wa2c.android.cifsdocumentsprovider.domain
 
-import com.wa2c.android.cifsdocumentsprovider.domain.repository.OpenFileQueue
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.OpenFileQueue
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

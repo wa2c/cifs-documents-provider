@@ -1,8 +1,8 @@
 package com.wa2c.android.cifsdocumentsprovider.domain
 
 import com.wa2c.android.cifsdocumentsprovider.domain.model.TransferSpeed
-import com.wa2c.android.cifsdocumentsprovider.domain.repository.TransferCounters
-import com.wa2c.android.cifsdocumentsprovider.domain.repository.TransferCounters.Amount
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.TransferCounters
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.TransferCounters.Amount
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertSame
 import org.junit.Test

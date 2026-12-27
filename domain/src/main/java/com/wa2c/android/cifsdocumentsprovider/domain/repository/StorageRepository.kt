@@ -2,7 +2,6 @@ package com.wa2c.android.cifsdocumentsprovider.domain.repository
 
 import android.net.Uri
 import android.os.ParcelFileDescriptor
-import android.util.Size
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
 import com.wa2c.android.cifsdocumentsprovider.common.utils.appendNumber
 import com.wa2c.android.cifsdocumentsprovider.common.utils.appendSeparator
@@ -23,16 +22,18 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.rena
 import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.StorageClientManager
 import com.wa2c.android.cifsdocumentsprovider.data.storage.manager.TransferCounter
 import com.wa2c.android.cifsdocumentsprovider.domain.IoDispatcher
-import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.addExtension
-import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toDataModel
-import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toItem
-import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toModel
-import com.wa2c.android.cifsdocumentsprovider.domain.mapper.DomainMapper.toStorageRequest
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.DomainMapper.addExtension
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.DomainMapper.toDataModel
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.DomainMapper.toItem
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.DomainMapper.toModel
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.DomainMapper.toStorageRequest
 import com.wa2c.android.cifsdocumentsprovider.domain.model.CallingPackageContext
 import com.wa2c.android.cifsdocumentsprovider.domain.model.DocumentId
 import com.wa2c.android.cifsdocumentsprovider.domain.model.OpenFile
 import com.wa2c.android.cifsdocumentsprovider.domain.model.RemoteFile
 import com.wa2c.android.cifsdocumentsprovider.domain.model.TransferSpeed
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.OpenFileQueue
+import com.wa2c.android.cifsdocumentsprovider.domain.utils.TransferCounters
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
@@ -111,7 +112,8 @@ class StorageRepository @Inject internal constructor(
     )
 
     /** File blocking queue */
-    private val fileBlockingQueue = OpenFileQueue<QueueEntry>(appPreferences.openFileLimitFlow.getFirst())
+    private val fileBlockingQueue =
+        OpenFileQueue<QueueEntry>(appPreferences.openFileLimitFlow.getFirst())
 
     init {
         // Apply the setting change without restarting. (This repository lives as long as the process.)

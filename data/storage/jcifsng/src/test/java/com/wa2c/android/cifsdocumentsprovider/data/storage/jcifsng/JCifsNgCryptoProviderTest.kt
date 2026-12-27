@@ -1,5 +1,6 @@
 package com.wa2c.android.cifsdocumentsprovider.data.storage.jcifsng
 
+import com.wa2c.android.cifsdocumentsprovider.data.storage.jcifsng.utils.JCifsNgCryptoProvider
 import org.junit.Assert.assertArrayEquals
 import org.junit.Test
 import java.security.MessageDigest

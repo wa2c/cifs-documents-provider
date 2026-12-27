@@ -3,6 +3,7 @@ package com.wa2c.android.cifsdocumentsprovider.data.storage.smbj
 import com.hierynomus.security.Cipher
 import com.hierynomus.security.bc.BCSecurityProvider
 import com.hierynomus.security.jce.JceMac
+import com.wa2c.android.cifsdocumentsprovider.data.storage.smbj.utils.SmbjSecurityProvider
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertTrue
 import org.junit.Test

@@ -29,6 +29,7 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.getR
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.resolveLinkPath
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.SharedCreator
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.rename
+import com.wa2c.android.cifsdocumentsprovider.data.storage.jcifsng.utils.JCifsNgCryptoProvider
 import jcifs.CIFSContext
 import jcifs.config.PropertyConfiguration
 import jcifs.context.BaseContext

@@ -1,4 +1,4 @@
-package com.wa2c.android.cifsdocumentsprovider.data.storage.apache
+package com.wa2c.android.cifsdocumentsprovider.data.storage.apache.utils
 
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.URI_SEPARATOR
