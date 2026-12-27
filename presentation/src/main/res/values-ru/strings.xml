@@ -75,6 +75,7 @@
     <string name="edit_option_safe_transfer_label">Отключить параллельную передачу</string>
     <string name="edit_option_read_only_label">Только для чтения</string>
     <string name="edit_option_extension_label">Добавлять расширение при сохранении</string>
+    <string name="edit_option_copy_link_contents_label">Включать содержимое ссылок при копировании папок</string>
     <string name="edit_option_thumbnail_label">Эскиз</string>
     <string name="edit_option_thumbnail_image">Изображение</string>
     <string name="edit_option_thumbnail_audio">Аудио</string>

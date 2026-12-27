@@ -75,6 +75,7 @@
     <string name="edit_option_safe_transfer_label">並列転送を行わない</string>
     <string name="edit_option_read_only_label">読込み専用</string>
     <string name="edit_option_extension_label">保存時に拡張子を付与</string>
+    <string name="edit_option_copy_link_contents_label">フォルダのコピー時にリンク先の中身を含める</string>
     <string name="edit_option_thumbnail_label">サムネイル</string>
     <string name="edit_option_thumbnail_image">画像</string>
     <string name="edit_option_thumbnail_audio">音声</string>

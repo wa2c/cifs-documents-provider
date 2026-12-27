@@ -75,6 +75,7 @@
     <string name="edit_option_safe_transfer_label">禁用并行传输</string>
     <string name="edit_option_read_only_label">只读</string>
     <string name="edit_option_extension_label">保存时添加扩展名</string>
+    <string name="edit_option_copy_link_contents_label">复制文件夹时包含链接指向的内容</string>
     <string name="edit_option_thumbnail_label">缩略图</string>
     <string name="edit_option_thumbnail_image">图片</string>
     <string name="edit_option_thumbnail_audio">音频</string>

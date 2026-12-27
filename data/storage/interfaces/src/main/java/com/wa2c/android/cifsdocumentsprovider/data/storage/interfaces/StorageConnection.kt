@@ -28,6 +28,8 @@ sealed class StorageConnection {
     abstract val exifThumbnail: Boolean
     /** True to extract a frame of the videos if no picture is embedded */
     abstract val videoFrameThumbnail: Boolean
+    /** True to copy the contents of the links in a folder when copying the folder. Otherwise the links are skipped. */
+    abstract val copyLinkContents: Boolean
 
     open val uri: String
         get() = getUriText(storage, host, port, folder, true) ?: ""
@@ -72,6 +74,7 @@ sealed class StorageConnection {
         override val thumbnailTypes: List<String> = emptyList(),
         override val exifThumbnail: Boolean = false,
         override val videoFrameThumbnail: Boolean = false,
+        override val copyLinkContents: Boolean = false,
         val domain: String?,
         val enableDfs: Boolean,
         val enableEncryption: Boolean = false,
@@ -97,6 +100,7 @@ sealed class StorageConnection {
         override val thumbnailTypes: List<String> = emptyList(),
         override val exifThumbnail: Boolean = false,
         override val videoFrameThumbnail: Boolean = false,
+        override val copyLinkContents: Boolean = false,
         val encoding: String,
         val isActiveMode: Boolean,
         val isImplicitMode: Boolean = false,
@@ -125,6 +129,7 @@ sealed class StorageConnection {
         override val thumbnailTypes: List<String> = emptyList(),
         override val exifThumbnail: Boolean = false,
         override val videoFrameThumbnail: Boolean = false,
+        override val copyLinkContents: Boolean = false,
         val keyFileUri: String? = null,
         val keyData: String? = null,
         val keyPassphrase: String? = null,

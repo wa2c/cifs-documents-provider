@@ -75,6 +75,7 @@
     <string name="edit_option_safe_transfer_label">Parallele Übertragung deaktivieren</string>
     <string name="edit_option_read_only_label">Nur lesen</string>
     <string name="edit_option_extension_label">Erweiterung beim Speichern hinzufügen</string>
+    <string name="edit_option_copy_link_contents_label">Inhalte von Links beim Kopieren von Ordnern einschließen</string>
     <string name="edit_option_thumbnail_label">Miniaturansicht</string>
     <string name="edit_option_thumbnail_image">Bild</string>
     <string name="edit_option_thumbnail_audio">Audio</string>

@@ -75,6 +75,7 @@
     <string name="edit_option_safe_transfer_label">Vypnúť paralelný prenos</string>
     <string name="edit_option_read_only_label">Iba na čítanie</string>
     <string name="edit_option_extension_label">Pridať príponu pri ukladaní súborov</string>
+    <string name="edit_option_copy_link_contents_label">Pri kopírovaní priečinkov zahrnúť obsah odkazov</string>
     <string name="edit_option_thumbnail_label">Miniatúra</string>
     <string name="edit_option_thumbnail_image">Obrázok</string>
     <string name="edit_option_thumbnail_audio">Audio</string>

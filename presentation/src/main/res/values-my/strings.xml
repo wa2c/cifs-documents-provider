@@ -75,6 +75,7 @@
     <string name="edit_option_safe_transfer_label">အပြိုင် လွှဲပြောင်းခြင်းကို ပိတ်ပါ</string>
     <string name="edit_option_read_only_label">ဖတ်ရန် အတွက်သာ</string>
     <string name="edit_option_extension_label">သိမ်းဆည်းသည့်အခါ တိုးချဲ့မှုထည့်ပါ။</string>
+    <string name="edit_option_copy_link_contents_label">ဖိုင်တွဲများ ကူးယူသည့်အခါ လင့်ခ်များ၏ အကြောင်းအရာများကို ထည့်သွင်းပါ</string>
     <string name="edit_option_thumbnail_label">ပုံအသေး</string>
     <string name="edit_option_thumbnail_image">ပုံ</string>
     <string name="edit_option_thumbnail_audio">အသံ</string>

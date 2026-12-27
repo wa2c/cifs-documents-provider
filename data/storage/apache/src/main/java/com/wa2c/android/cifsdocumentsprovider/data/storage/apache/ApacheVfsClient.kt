@@ -17,11 +17,14 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageCli
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageConnection
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageFile
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageRequest
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.FolderCopySource
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.copyFolderRecursively
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.getCause
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.rename
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -95,24 +98,73 @@ abstract class ApacheVfsClient(
     ): String?
 
     /**
-     * True if the file must be deleted by [deleteDirectly].
-     * VFS cannot delete a folder safely, because it follows the links in the folder.
+     * True if the file must be deleted by [DirectAccess].
+     * VFS cannot delete a folder safely, because it follows the links in the folder. It also cannot find a broken link.
      */
-    protected open fun isDirectDeletionRequired(file: FileObject): Boolean = file.isFolder
+    protected open fun isDirectDeletionRequired(file: FileObject): Boolean = !file.isFile
 
     /**
-     * Connect to the server and delete a file, or a folder with its contents, without VFS.
-     * Links must not be followed.
-     * @param path Absolute path (decoded)
+     * Connect to the server without VFS.
      */
-    protected abstract fun deleteDirectly(
-        path: String,
+    protected abstract fun openDirectAccess(
         host: String,
         port: Int,
         user: String?,
         password: String?,
         options: FileSystemOptions,
-    )
+    ): DirectAccess
+
+    private fun openDirectAccess(request: StorageRequest): DirectAccess {
+        val connection = request.connection
+        val fileName = request.getFileName()
+        return openDirectAccess(
+            host = fileName.hostName,
+            port = fileName.port,
+            user = if (connection.isAnonymous) ANONYMOUS else connection.user,
+            password = if (connection.isAnonymous) null else connection.password,
+            options = getContext(connection, ignoreCache = false),
+        )
+    }
+
+    private fun StorageRequest.getFileName(): GenericFileName = fileManager.resolveURI(uri) as GenericFileName
+
+    /**
+     * Copy a folder and its contents.
+     */
+    private suspend fun CoroutineScope.copyFolder(sourceRequest: StorageRequest, targetRequest: StorageRequest) {
+        val sourceName = sourceRequest.getFileName()
+        val targetName = targetRequest.getFileName()
+        val isSameHost = sourceName.hostName.equals(targetName.hostName, ignoreCase = true) && sourceName.port == targetName.port
+        openDirectAccess(sourceRequest).use { source ->
+            openDirectAccess(targetRequest).use { target ->
+                copyFolderRecursively(
+                    source = object : FolderCopySource {
+                        override suspend fun getEntries(path: String) = source.getEntries(path)
+                        override suspend fun resolveLink(path: String) = source.resolveLink(path)
+                        override suspend fun getFolderId(path: String) = source.getRealPath(path)
+                    },
+                    sourcePath = sourceName.pathDecoded,
+                    targetPath = targetName.pathDecoded,
+                    followLinks = sourceRequest.connection.copyLinkContents,
+                    createFolder = { target.createFolder(it) },
+                    copyFile = { sourcePath, targetPath ->
+                        source.openInput(sourcePath).use { input ->
+                            target.openOutput(targetPath).use { output ->
+                                val buffer = ByteArray(COPY_BUFFER_SIZE)
+                                while (true) {
+                                    ensureActive()
+                                    val size = input.read(buffer)
+                                    if (size < 0) break
+                                    output.write(buffer, 0, size)
+                                }
+                            }
+                        }
+                    },
+                    getTargetFolderId = { if (isSameHost) target.getRealPath(it) else null },
+                )
+            }
+        }
+    }
 
     /**
      * Get the function to create a reader for the file size. If null, RandomAccessContent of VFS is used.
@@ -316,9 +368,14 @@ abstract class ApacheVfsClient(
     ): StorageFile {
         return runHandling(sourceRequest) {
             getFileObject(sourceRequest, existsRequired = true).use { source ->
-                getFileObject(targetRequest).use { target ->
-                    target.copyFrom(source, Selectors.SELECT_SELF_AND_CHILDREN)
-                    target.toStorageFile()
+                if (source.isFolder) {
+                    copyFolder(sourceRequest, targetRequest)
+                    getFileObject(targetRequest).use { it.toStorageFile() }
+                } else {
+                    getFileObject(targetRequest).use { target ->
+                        target.copyFrom(source, Selectors.SELECT_SELF)
+                        target.toStorageFile()
+                    }
                 }
             }
         }
@@ -360,18 +417,8 @@ abstract class ApacheVfsClient(
             try {
                 getFileObject(request).use { file ->
                     if (isDirectDeletionRequired(file)) {
-                        val connection = request.connection
-                        val fileName = file.name as GenericFileName
-                        deleteDirectly(
-                            path = fileName.pathDecoded,
-                            host = fileName.hostName,
-                            port = fileName.port,
-                            user = if (connection.isAnonymous) ANONYMOUS else connection.user,
-                            password = if (connection.isAnonymous) null else connection.password,
-                            options = getContext(connection, ignoreCache = false),
-                        )
+                        openDirectAccess(request).use { it.delete(request.getFileName().pathDecoded) }
                     } else {
-                        if (!file.exists()) throw StorageException.File.NotFound()
                         file.delete()
                     }
                 }
@@ -420,6 +467,7 @@ abstract class ApacheVfsClient(
 
     companion object {
         const val ANONYMOUS = "anonymous"
+        private const val COPY_BUFFER_SIZE = 128 * 1024
     }
 
 }

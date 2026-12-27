@@ -75,6 +75,7 @@
     <string name="edit_option_safe_transfer_label">병렬 전송 사용 안 함</string>
     <string name="edit_option_read_only_label">읽기 전용</string>
     <string name="edit_option_extension_label">저장 시 확장자 추가</string>
+    <string name="edit_option_copy_link_contents_label">폴더 복사 시 링크 대상의 내용 포함</string>
     <string name="edit_option_thumbnail_label">썸네일</string>
     <string name="edit_option_thumbnail_image">이미지</string>
     <string name="edit_option_thumbnail_audio">음성</string>

@@ -5,8 +5,6 @@ import com.jcraft.jsch.SftpException
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logW
 import com.wa2c.android.cifsdocumentsprovider.common.values.CONNECTION_TIMEOUT
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageConnection
-import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.FolderEntry
-import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.deleteFolderRecursively
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
 import org.apache.commons.vfs2.FileObject
@@ -79,14 +77,13 @@ class ApacheSftpClient(
         return file.name.pathDecoded.let { it != it.escapeWildcard() } || super.isDirectDeletionRequired(file)
     }
 
-    override fun deleteDirectly(
-        path: String,
+    override fun openDirectAccess(
         host: String,
         port: Int,
         user: String?,
         password: String?,
         options: FileSystemOptions,
-    ) {
+    ): DirectAccess {
         val session = SftpClientFactory.createConnection(host, port, user?.toCharArray(), password?.toCharArray(), options)
         try {
             val channel = session.openChannel("sftp") as ChannelSftp
@@ -94,27 +91,11 @@ class ApacheSftpClient(
             SftpFileSystemConfigBuilder.getInstance().getFileNameEncoding(options)?.let {
                 channel.setFilenameEncoding(it)
             }
-            // The attributes of lstat and ls are of the link itself, so isDir is false for a link.
-            if (channel.lstat(path.escapeWildcard()).isDir) {
-                deleteFolderRecursively(
-                    path = path,
-                    getEntries = { folder ->
-                        channel.ls(folder.escapeWildcard()).map {
-                            val entry = it as ChannelSftp.LsEntry
-                            FolderEntry(entry.filename, entry.attrs.isDir)
-                        }
-                    },
-                    deleteFile = { channel.rm(it.escapeWildcard()) },
-                    deleteFolder = { channel.rmdir(it.escapeWildcard()) },
-                )
-            } else {
-                channel.rm(path.escapeWildcard())
-            }
-        } finally {
+            return SftpDirectAccess(session, channel)
+        } catch (e: Exception) {
             session.disconnect() // channels are also closed
+            throw e
         }
     }
-
-    private fun String.escapeWildcard(): String = replace(Regex("""[\\*?]""")) { "\\" + it.value }
 
 }

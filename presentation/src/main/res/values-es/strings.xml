@@ -75,6 +75,7 @@
     <string name="edit_option_safe_transfer_label">Desactivar la transferencia paralela</string>
     <string name="edit_option_read_only_label">Solo lectura</string>
     <string name="edit_option_extension_label">Agregar extensión al guardar</string>
+    <string name="edit_option_copy_link_contents_label">Incluir el contenido de los enlaces al copiar carpetas</string>
     <string name="edit_option_thumbnail_label">Uña del pulgar</string>
     <string name="edit_option_thumbnail_image">Imagen</string>
     <string name="edit_option_thumbnail_audio">Audio</string>

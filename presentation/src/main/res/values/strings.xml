@@ -75,6 +75,7 @@
     <string name="edit_option_safe_transfer_label">Disable parallel transfer</string>
     <string name="edit_option_read_only_label">Read only</string>
     <string name="edit_option_extension_label">Add extension when saving</string>
+    <string name="edit_option_copy_link_contents_label">Include contents of links when copying folders</string>
     <string name="edit_option_thumbnail_label">Thumbnail</string>
     <string name="edit_option_thumbnail_image">Image</string>
     <string name="edit_option_thumbnail_audio">Audio</string>

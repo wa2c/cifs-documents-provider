@@ -75,6 +75,7 @@
     <string name="edit_option_safe_transfer_label">تعطيل النقل المتوازي</string>
     <string name="edit_option_read_only_label">يقرأ فقط</string>
     <string name="edit_option_extension_label">أضف وصلة عند الحفظ</string>
+    <string name="edit_option_copy_link_contents_label">تضمين محتويات الروابط عند نسخ المجلدات</string>
     <string name="edit_option_thumbnail_label">ظفري</string>
     <string name="edit_option_thumbnail_image">صورة</string>
     <string name="edit_option_thumbnail_audio">صوتي</string>

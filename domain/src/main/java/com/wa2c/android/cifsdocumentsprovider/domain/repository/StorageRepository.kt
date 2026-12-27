@@ -5,6 +5,7 @@ import android.os.ParcelFileDescriptor
 import android.util.Size
 import com.wa2c.android.cifsdocumentsprovider.common.exception.StorageException
 import com.wa2c.android.cifsdocumentsprovider.common.utils.appendNumber
+import com.wa2c.android.cifsdocumentsprovider.common.utils.appendSeparator
 import com.wa2c.android.cifsdocumentsprovider.common.utils.fileName
 import com.wa2c.android.cifsdocumentsprovider.common.utils.isDirectoryUri
 import com.wa2c.android.cifsdocumentsprovider.common.utils.logD
@@ -304,6 +305,9 @@ class StorageRepository @Inject internal constructor(
             val targetDocumentId = targetParentDocumentId.appendChild(sourceRequest.uri.fileName) ?: return@withContext null
             val baseTargetRequest = getStorageRequest(targetDocumentId) ?: return@withContext null
             if (baseTargetRequest.connection.readOnly) throw StorageException.Operation.ReadOnly()
+            if (baseTargetRequest.uri.startsWith(sourceRequest.uri.appendSeparator())) {
+                throw StorageException.Operation.Unsupported(UnsupportedOperationException("A folder cannot be copied into itself."))
+            }
 
             // Avoid duplicate file name
             val targetRequest = baseTargetRequest.toUniqueRequest(sourceRequest.uri.isDirectoryUri)

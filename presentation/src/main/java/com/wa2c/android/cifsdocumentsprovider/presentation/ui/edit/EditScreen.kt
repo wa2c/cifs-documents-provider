@@ -770,6 +770,14 @@ private fun EditScreenContainer(
                         connectionState.value = connectionState.value.copy(optionAddExtension = it)
                     }
 
+                    InputCheck(
+                        title = stringResource(id = R.string.edit_option_copy_link_contents_label),
+                        value = connectionState.value.optionCopyLinkContents,
+                        focusManager = focusManager,
+                    ) {
+                        connectionState.value = connectionState.value.copy(optionCopyLinkContents = it)
+                    }
+
                     InputMultiSelect(
                         title = stringResource(id = R.string.edit_option_thumbnail_label),
                         items =  ThumbnailType.entries.map { OptionItem(it, stringResource(id = it.labelRes)) },

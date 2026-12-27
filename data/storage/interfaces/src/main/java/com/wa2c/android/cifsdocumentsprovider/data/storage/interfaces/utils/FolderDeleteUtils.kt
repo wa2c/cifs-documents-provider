@@ -4,12 +4,14 @@ import com.wa2c.android.cifsdocumentsprovider.common.values.URI_SEPARATOR
 import java.io.IOException
 
 /**
- * Entry in a folder to delete
+ * Entry in a folder to delete or copy
  */
 data class FolderEntry(
     val name: String,
-    /** True if this is a real folder. Must be false for a link, so as not to delete the files outside the folder. */
+    /** True if this is a real folder. Must be false for a link, so as not to process the files outside the folder. */
     val isFolder: Boolean,
+    /** True if this is a link (symbolic link or junction) */
+    val isLink: Boolean = false,
 )
 
 /**

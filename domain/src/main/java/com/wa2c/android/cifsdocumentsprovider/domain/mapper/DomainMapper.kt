@@ -154,6 +154,7 @@ internal object DomainMapper {
                     optionAddExtension = extension,
                     optionExifThumbnail = exifThumbnail,
                     optionVideoFrameThumbnail = videoFrameThumbnail,
+                    optionCopyLinkContents = copyLinkContents,
                 )
             }
             is StorageConnection.Ftp -> {
@@ -176,6 +177,7 @@ internal object DomainMapper {
                     optionAddExtension = extension,
                     optionExifThumbnail = exifThumbnail,
                     optionVideoFrameThumbnail = videoFrameThumbnail,
+                    optionCopyLinkContents = copyLinkContents,
                 )
             }
             is StorageConnection.Sftp -> {
@@ -200,6 +202,7 @@ internal object DomainMapper {
                     optionAddExtension = extension,
                     optionExifThumbnail = exifThumbnail,
                     optionVideoFrameThumbnail = videoFrameThumbnail,
+                    optionCopyLinkContents = copyLinkContents,
                 )
             }
         }
@@ -260,6 +263,7 @@ internal object DomainMapper {
                     extension = optionAddExtension,
                     exifThumbnail = optionExifThumbnail,
                     videoFrameThumbnail = optionVideoFrameThumbnail,
+                    copyLinkContents = optionCopyLinkContents,
                     domain = domain,
                     enableDfs = enableDfs,
                     enableEncryption = enableEncryption,
@@ -283,6 +287,7 @@ internal object DomainMapper {
                     extension = optionAddExtension,
                     exifThumbnail = optionExifThumbnail,
                     videoFrameThumbnail = optionVideoFrameThumbnail,
+                    copyLinkContents = optionCopyLinkContents,
                     encoding = encoding,
                     isActiveMode = isFtpActiveMode,
                     isImplicitMode = isFtpsImplicit,
@@ -305,6 +310,7 @@ internal object DomainMapper {
                     extension = optionAddExtension,
                     exifThumbnail = optionExifThumbnail,
                     videoFrameThumbnail = optionVideoFrameThumbnail,
+                    copyLinkContents = optionCopyLinkContents,
                     keyFileUri = keyFileUri,
                     keyData = keyData,
                     keyPassphrase = keyPassphrase,

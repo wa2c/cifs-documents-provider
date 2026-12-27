@@ -6,6 +6,8 @@ import com.hierynomus.msdtyp.AccessMask
 import com.hierynomus.mserref.NtStatus
 import com.hierynomus.msfscc.FileAttributes
 import com.hierynomus.msfscc.fileinformation.FileAllInformation
+import com.hierynomus.msfscc.fileinformation.FileBasicInformation
+import com.hierynomus.msfscc.fileinformation.FileIdBothDirectoryInformation
 import com.hierynomus.mssmb2.SMB2CreateDisposition
 import com.hierynomus.mssmb2.SMB2CreateOptions
 import com.hierynomus.mssmb2.SMB2ShareAccess
@@ -15,6 +17,7 @@ import com.hierynomus.smbj.SMBClient
 import com.hierynomus.smbj.SmbConfig
 import com.hierynomus.smbj.auth.AuthenticationContext
 import com.hierynomus.smbj.session.Session
+import com.hierynomus.smbj.share.DiskEntry
 import com.hierynomus.smbj.share.DiskShare
 import com.hierynomus.smbj.share.File
 import com.rapid7.client.dcerpc.mssrvs.ServerService
@@ -38,7 +41,11 @@ import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageFil
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.StorageRequest
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.FolderEntry
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.SharedCreator
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.FolderCopySource
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.LinkTarget
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.copyFolderRecursively
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.deleteFolderRecursively
+import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.isLinkReparseTag
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.getCause
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.isInvalidFileName
 import com.wa2c.android.cifsdocumentsprovider.data.storage.interfaces.utils.rename
@@ -47,6 +54,7 @@ import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 /**
@@ -175,7 +183,7 @@ class SmbjClient(
 
     private fun throwDifferentShare(): Nothing {
         throw StorageException.Operation.Unsupported(
-            UnsupportedOperationException("Copying or moving between different shares is not supported.")
+            UnsupportedOperationException("Moving between different shares is not supported.")
         )
     }
 
@@ -250,58 +258,142 @@ class SmbjClient(
     }
 
     /**
-     * Rename or move a file or a folder.
+     * Rename or move a file or a folder. If it is a link, the link itself is renamed.
      */
     private fun renameEntry(diskShare: DiskShare, sharePath: String, targetSharePath: String, targetUri: String): StorageFile {
-        return diskShare.open(
-            sharePath.trimEnd(URI_SEPARATOR),
-            setOf(AccessMask.GENERIC_READ, AccessMask.DELETE),
-            null,
-            SMB2ShareAccess.ALL,
-            SMB2CreateDisposition.FILE_OPEN,
-            null,
-        ).use { diskEntry ->
+        // NOTE: Samba refuses to open a symbolic link itself for reading the data.
+        return diskShare.openEntry(sharePath.trimEnd(URI_SEPARATOR), AccessMask.DELETE, AccessMask.FILE_READ_ATTRIBUTES).use { diskEntry ->
             diskEntry.rename(targetSharePath.trimEnd(URI_SEPARATOR).toUncSeparator())
             val info = diskEntry.fileInformation
             info.toStorageFile(if (info.standardInformation.isDirectory) targetUri.appendSeparator() else targetUri)
         }
     }
 
+    private fun Long.has(attribute: FileAttributes) = EnumWithValue.EnumUtils.isSet(this, attribute)
+
+    /** Open the entry itself, even if it is a link. */
+    private fun DiskShare.openEntry(path: String, vararg accessMask: AccessMask): DiskEntry = open(
+        path, accessMask.toSet(), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN,
+        setOf(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT),
+    )
+
+    private val DiskEntry.attributes: Long
+        get() = getFileInformation(FileBasicInformation::class.java).fileAttributes
+
     /**
-     * Delete a folder and its contents. Links (reparse points) are not followed.
+     * True if the listed entry is a link.
+     * @param isReparsePoint True if the entry itself is a reparse point.
      */
-    private fun deleteFolder(diskShare: DiskShare, sharePath: String) {
-        fun Long.has(attribute: FileAttributes) = EnumWithValue.EnumUtils.isSet(this, attribute)
+    private fun FileIdBothDirectoryInformation.isLink(isReparsePoint: () -> Boolean): Boolean {
+        return if (fileAttributes.has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT)) {
+            isLinkReparseTag(eaSize) // In the list, the EA size of a reparse point is its tag.
+        } else {
+            isReparsePoint() // Samba lists a symbolic link as its target.
+        }
+    }
 
-        fun openLink(path: String, accessMask: AccessMask) = diskShare.open(
-            path, setOf(accessMask), null, SMB2ShareAccess.ALL, SMB2CreateDisposition.FILE_OPEN,
-            setOf(SMB2CreateOptions.FILE_OPEN_REPARSE_POINT),
+    private fun DiskShare.getFolderEntries(path: String): List<FolderEntry> = list(path).filter { !it.fileName.isInvalidFileName }.map { info ->
+        val isLink = info.isLink {
+            openEntry(path.appendChild(info.fileName, false), AccessMask.FILE_READ_ATTRIBUTES)
+                .use { it.attributes.has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT) }
+        }
+        FolderEntry(
+            name = info.fileName,
+            isFolder = info.fileAttributes.has(FileAttributes.FILE_ATTRIBUTE_DIRECTORY) && !isLink,
+            isLink = isLink,
         )
+    }
 
-        // Delete the entry itself, even if it is a link.
-        fun deleteEntry(path: String) = openLink(path, AccessMask.DELETE).use { it.deleteOnClose() }
+    /**
+     * Delete a file, or a folder with its contents. Links are not followed. (Only the link itself is deleted)
+     */
+    private fun deleteEntry(diskShare: DiskShare, sharePath: String) {
+        fun open(path: String) = diskShare.openEntry(path, AccessMask.DELETE, AccessMask.FILE_READ_ATTRIBUTES)
 
-        val attributes = openLink(sharePath, AccessMask.FILE_READ_ATTRIBUTES).use {
-            it.fileInformation.basicInformation.fileAttributes
+        // For a reparse point
+        fun isLink(path: String): Boolean {
+            val name = path.substringAfterLast(URI_SEPARATOR)
+            return diskShare.list(path.substringBeforeLast(URI_SEPARATOR, ""), name)
+                .first { it.fileName.equals(name, ignoreCase = true) }.isLink { true }
         }
-        if (attributes.has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT)) {
-            deleteEntry(sharePath)
-            return
+
+        val isDeleted = open(sharePath).use {
+            val attributes = it.attributes
+            val isFolder = attributes.has(FileAttributes.FILE_ATTRIBUTE_DIRECTORY)
+                    && !(attributes.has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT) && isLink(sharePath))
+            if (!isFolder) it.deleteOnClose()
+            !isFolder
         }
+        if (isDeleted) return
 
         deleteFolderRecursively(
             path = sharePath,
-            getEntries = { folder ->
-                diskShare.list(folder).map {
-                    FolderEntry(
-                        name = it.fileName,
-                        isFolder = it.fileAttributes.has(FileAttributes.FILE_ATTRIBUTE_DIRECTORY)
-                                && !it.fileAttributes.has(FileAttributes.FILE_ATTRIBUTE_REPARSE_POINT),
-                    )
+            getEntries = { diskShare.getFolderEntries(it) },
+            deleteFile = { path ->
+                try {
+                    open(path).use { it.deleteOnClose() }
+                } catch (e: SMBApiException) {
+                    if (e.status != NtStatus.STATUS_DELETE_PENDING) throw e // Already deleted
                 }
             },
-            deleteFile = ::deleteEntry,
             deleteFolder = { diskShare.rmdir(it, false) },
+        )
+    }
+
+    /**
+     * Copy a file. The contents are copied if the source is a link.
+     */
+    private fun copyFile(sourceShare: DiskShare, sourcePath: String, targetShare: DiskShare, targetPath: String): FileAllInformation {
+        return openDiskFile(sourceShare, sourcePath, isRead = true, existsRequired = true).use { sourceEntry ->
+            openDiskFile(targetShare, targetPath, isRead = false).use { targetEntry ->
+                if (sourceShare === targetShare) {
+                    sourceEntry.remoteCopyTo(targetEntry)
+                } else {
+                    // The server cannot copy between different shares.
+                    sourceEntry.inputStream.use { input ->
+                        targetEntry.outputStream.use { output -> input.copyTo(output, READ_BUFFER_SIZE) }
+                    }
+                }
+                targetEntry.fileInformation
+            }
+        }
+    }
+
+    /**
+     * Copy a folder and its contents.
+     */
+    private suspend fun CoroutineScope.copyFolder(sourceRequest: StorageRequest, targetRequest: StorageRequest) {
+        val isSameHost = sourceRequest.connection.host.equals(targetRequest.connection.host, ignoreCase = true)
+        // The index number is unique in the volume. The name is of the real file, even if it is opened with a link.
+        fun DiskShare.getId(path: String): Any = getFileInformation(path).let { it.internalInformation.indexNumber to it.nameInformation }
+
+        // NOTE: The share is got every time, because it may be disconnected while copying.
+        copyFolderRecursively(
+            source = object : FolderCopySource {
+                override suspend fun getEntries(path: String) = retryInUse { useDiskShare(sourceRequest) { it.getFolderEntries(path) } }
+                override suspend fun getFolderId(path: String): Any = useDiskShare(sourceRequest) { it.getId(path) }
+                override suspend fun resolveLink(path: String): LinkTarget? = try {
+                    val info = useDiskShare(sourceRequest) { it.getFileInformation(path) }
+                    LinkTarget(path, info.standardInformation.isDirectory)
+                } catch (e: SMBApiException) {
+                    if (e.status in brokenLinkStatus) null else throw e
+                } catch (_: StackOverflowError) {
+                    null // SMBJ follows the links pointing to each other endlessly.
+                }
+            },
+            sourcePath = sourceRequest.sharePath,
+            targetPath = targetRequest.sharePath,
+            followLinks = sourceRequest.connection.copyLinkContents,
+            createFolder = { path -> useDiskShare(targetRequest) { it.mkdir(path) } },
+            copyFile = { sourcePath, targetPath ->
+                ensureActive()
+                retryInUse {
+                    useDiskShare(sourceRequest) { source ->
+                        useDiskShare(targetRequest) { target -> copyFile(source, sourcePath, target, targetPath) }
+                    }
+                }
+            },
+            getTargetFolderId = { path -> if (isSameHost) useDiskShare(targetRequest) { it.getId(path) } else null },
         )
     }
 
@@ -335,11 +427,12 @@ class SmbjClient(
 
     private suspend fun <T> runHandling(
         request: StorageRequest,
+        isRetryEnabled: Boolean = true,
         block: suspend CoroutineScope.() -> T
     ): T {
         return withContext(dispatcher) {
             try {
-                return@withContext retryInUse { block() }
+                return@withContext if (isRetryEnabled) retryInUse { block() } else block()
             } catch (e: Exception) {
                 logE(e)
                 val c = e.getCause()
@@ -457,20 +550,20 @@ class SmbjClient(
         sourceRequest: StorageRequest,
         targetRequest: StorageRequest,
     ): StorageFile {
-        return runHandling(sourceRequest) {
-            useDiskShare(sourceRequest) { diskShare ->
-                useDiskShare(targetRequest) { targetDiskShare ->
-                    // Check before creating the target file
-                    if (diskShare !== targetDiskShare) throwDifferentShare()
-                    openDiskFile(diskShare, sourceRequest.sharePath, isRead = true, existsRequired = true).use { sourceEntry ->
-                        openDiskFile(targetDiskShare, targetRequest.sharePath, isRead = false).use { targetEntry ->
-                            // Copy
-                            sourceEntry.remoteCopyTo(targetEntry)
-                            targetEntry.fileInformation.toStorageFile(targetRequest.uri)
-                        }
-                    }
-                }
+        if (sourceRequest.sharePath.isDirectoryUri) {
+            // Each file is retried instead of the whole.
+            return runHandling(sourceRequest, isRetryEnabled = false) {
+                copyFolder(sourceRequest, targetRequest)
+                useDiskShare(targetRequest) { it.getFileInformation(targetRequest.sharePath) }
+                    .toStorageFile(targetRequest.uri.appendSeparator())
             }
+        }
+        return runHandling(sourceRequest) {
+            useDiskShare(sourceRequest) { source ->
+                useDiskShare(targetRequest) { target ->
+                    copyFile(source, sourceRequest.sharePath, target, targetRequest.sharePath)
+                }
+            }.toStorageFile(targetRequest.uri)
         }
     }
 
@@ -505,10 +598,11 @@ class SmbjClient(
             try {
                 useDiskShare(request) { diskShare ->
                     val path = request.sharePath.trimEnd(URI_SEPARATOR)
-                    if (request.sharePath.isDirectoryUri) deleteFolder(diskShare, path) else diskShare.rm(path)
+                    deleteEntry(diskShare, path)
                 }
                 true
             } catch (e: Exception) {
+                if ((e as? SMBApiException)?.status == NtStatus.STATUS_DELETE_PENDING) return@runHandling true // Already deleted
                 if (e.isSharingViolation()) throw e // retry
                 logW(e)
                 false
@@ -561,6 +655,8 @@ class SmbjClient(
         internal const val READ_BUFFER_SIZE = 128 * 1024
 
         private val notFoundStatus = setOf(NtStatus.STATUS_OBJECT_NAME_NOT_FOUND, NtStatus.STATUS_OBJECT_PATH_NOT_FOUND)
+        /** Status of opening a link whose target does not exist, or is out of the share (absolute path in the server) */
+        private val brokenLinkStatus = notFoundStatus + setOf(NtStatus.STATUS_OBJECT_NAME_INVALID, NtStatus.STATUS_STOPPED_ON_SYMLINK)
     }
 
 }
